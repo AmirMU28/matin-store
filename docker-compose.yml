@@ -1,0 +1,46 @@
+services:
+  # ۱. دیتابیس PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: matin_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-matin_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-MatinStoreDB28311382}
+      POSTGRES_DB: ${POSTGRES_DB:-matin_store}
+    ports:
+      - "5433:5432" # برای دسترسی از بیرون جهت بکاپ‌گیری و دیدن داده‌ها
+    volumes:
+      - matin_db_data:/var/lib/postgresql/data
+    networks:
+      - matin_network
+
+  # ۲. پروژه Next.js
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: matin_app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      # آدرس دیتابیس برای اتصال کانتینر نکست به کانتینر دیتابیس
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-matin_admin}:${POSTGRES_PASSWORD:-MatinStoreDB28311382}@db:5432/${POSTGRES_DB:-matin_store}?schema=public
+      - NEXTAUTH_URL=${NEXTAUTH_URL}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - ZARINPAL_MERCHANT_ID=${ZARINPAL_MERCHANT_ID}
+    depends_on:
+      - db
+    networks:
+      - matin_network
+    volumes:
+      - matin_uploads:/app/public/uploads # 🔥 این خط اضافه شد تا عکس‌ها دائمی شوند
+
+volumes:
+  matin_db_data: # این ولوم باعث می‌شود با ری‌استارت شدن سرور، داده‌های دیتابیس نپرد
+  matin_uploads:
+
+networks:
+  matin_network:
+    driver: bridge

@@ -1,0 +1,200 @@
+Folder PATH listing
+Volume serial number is 00000122 8A07:8712
+C:\USERS\HOME\.CLAUDE\SITES\KALAYE-KHAB-MATIN\SRC
+|   proxy.ts
+|   
++---app
+|   |   favicon.ico
+|   |   globals.css
+|   |   layout.tsx
+|   |   page.tsx
+|   |   
+|   +---(auth)
+|   |   +---login
+|   |   |       page.tsx
+|   |   |       
+|   |   +---register
+|   |   |       page.tsx
+|   |   |       
+|   |   \---verify
+|   |           page.tsx
+|   |           
+|   +---about
+|   |       page.tsx
+|   |       
+|   +---admin
+|   |   |   layout.tsx
+|   |   |   page.tsx
+|   |   |   
+|   |   +---articles
+|   |   |   |   page.tsx
+|   |   |   |   
+|   |   |   \---[id]
+|   |   |       \---edit
+|   |   |               page.tsx
+|   |   |               
+|   |   +---attributes
+|   |   |       page.tsx
+|   |   |       
+|   |   +---categories
+|   |   |       page.tsx
+|   |   |       
+|   |   +---orders
+|   |   |       page.tsx
+|   |   |       
+|   |   \---products
+|   |       |   page.tsx
+|   |       |   
+|   |       +---new
+|   |       |       page.tsx
+|   |       |       
+|   |       \---[id]
+|   |           +---edit
+|   |           |       page.tsx
+|   |           |       
+|   |           \---variants
+|   |                   page.tsx
+|   |                   
+|   +---api
+|   |   +---auth
+|   |   |   +---register
+|   |   |   |       route.ts
+|   |   |   |       
+|   |   |   \---[...nextauth]
+|   |   |           route.ts
+|   |   |           
+|   |   +---categories
+|   |   |       route.ts
+|   |   |       
+|   |   +---orders
+|   |   |       route.ts
+|   |   |       
+|   |   +---products
+|   |   |   |   route.ts
+|   |   |   |   
+|   |   |   \---images
+|   |   |           route.ts
+|   |   |           
+|   |   +---upload
+|   |   |       route.ts
+|   |   |       
+|   |   \---user
+|   |       \---profile
+|   |               route.ts
+|   |               
+|   +---articles
+|   |       page.tsx
+|   |       
+|   +---cart
+|   |       page.tsx
+|   |       
+|   +---category
+|   |   \---[slug]
+|   |           page.tsx
+|   |           
+|   +---checkout
+|   |       CheckoutForm.tsx
+|   |       page.tsx
+|   |       
+|   +---dashboard
+|   |       page.tsx
+|   |       ProfileForm.tsx
+|   |       
+|   \---products
+|       |   page.tsx
+|       |   
+|       \---[slug]
+|               page.tsx
+|               
++---components
+|   |   AddToCartButton.tsx
+|   |   ProductGallery.tsx
+|   |   
+|   +---admin
+|   |       SalesChart.tsx
+|   |       
+|   +---home
+|   |       Categories.tsx
+|   |       FeaturedProducts.tsx
+|   |       Hero.tsx
+|   |       
+|   +---layout
+|   |       Footer.tsx
+|   |       Header.tsx
+|   |       
+|   +---storefront
+|   |       ImageGallery.tsx
+|   |       VariantSelector.tsx
+|   |       
+|   \---ui
+|           button.tsx
+|           input.tsx
+|           sheet.tsx
+|           
++---lib
+|   |   db.ts
+|   |   utils.ts
+|   |   
+|   \---services
+|           product.service.ts
+|           
+\---store
+        useCartStore.ts
+        
+Folder PATH listing
+Volume serial number is 00000284 8A07:8712
+C:\USERS\HOME\.CLAUDE\SITES\KALAYE-KHAB-MATIN\PUBLIC
+|   file.svg
+|   globe.svg
+|   next.svg
+|   vercel.svg
+|   window.svg
+|   
+\---images
+    |   hero-banner.jpg
+    |   
+    +---baftineh-pillow
+    |       baftineh-pillow-1.jpg
+    |       baftineh-pillow-2.jpg
+    |       
+    +---icons
+    |       rubika.png
+    |       
+    \---rootakhti solin
+            rootakhti-solin-1.jpg
+            rootakhti-solin-10.jpg
+            rootakhti-solin-11.jpg
+            rootakhti-solin-12.jpg
+            rootakhti-solin-13.jpg
+            rootakhti-solin-14.jpg
+            rootakhti-solin-15.jpg
+            rootakhti-solin-16.jpg
+            rootakhti-solin-2.jpg
+            rootakhti-solin-3.jpg
+            rootakhti-solin-4.jpg
+            rootakhti-solin-5.jpg
+            rootakhti-solin-6.jpg
+            rootakhti-solin-7.jpg
+            rootakhti-solin-8.jpg
+            rootakhti-solin-9.jpg
+            
+Folder PATH listing
+Volume serial number is 000001FE 8A07:8712
+C:\USERS\HOME\.CLAUDE\SITES\KALAYE-KHAB-MATIN\PRISMA
+|   schema.prisma
+|   
+\---migrations
+    |   migration_lock.toml
+    |   
+    +---20260815192024_init
+    |       migration.sql
+    |       
+    +---20260816001140_add_product_images
+    |       migration.sql
+    |       
+    +---20260816003611_fix_product_model
+    |       migration.sql
+    |       
+    \---20260816120803_add_user_profile
+            migration.sql
+            

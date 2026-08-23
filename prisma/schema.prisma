@@ -1,0 +1,239 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// 1. Users & Auth
+// ==========================================
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  phoneNumber  String   @unique
+  email        String?  @unique
+  name         String?
+  passwordHash String
+  role         UserRole @default(USER)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders    Order[]
+  reviews   Review[] // نظرات کاربر
+  addresses Address[]
+
+  @@index([phoneNumber]) // عالی برای لاگین سریع
+}
+
+// ==========================================
+// 2. Catalog (Products & Dynamic Attributes)
+// ==========================================
+model Category {
+  id   String @id @default(cuid())
+  name String
+  slug String @unique
+
+  products Product[]
+
+  // 🔥 اضافه شد: چون در صفحه دسته‌بندی روی نامِ دسته سرچ زدیم
+  @@index([name])
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  description     String?  @db.Text
+  basePrice       Int // قیمت پایه
+  discountPercent Int      @default(0) // درصد تخفیف (مثلاً 20 یعنی ۲۰٪)
+  stock           Int      @default(0) // اضافه کردن موجودی
+  categoryId      String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  category Category       @relation(fields: [categoryId], references: [id])
+  variants Variant[]
+  reviews  Review[] // نظرات محصول
+  images   ProductImage[]
+
+  @@index([categoryId]) // عالی برای فیلتر محصولات یک دسته
+  // 🔥 اضافه شد: برای بخش "تازه‌های متین" که محصولات را بر اساس تاریخ می‌چیند
+  @@index([createdAt])
+}
+
+model ProductImage {
+  id        String  @id @default(uuid())
+  url       String
+  isMain    Boolean @default(false)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  // 🔥 اضافه شد: وقتی عکس‌های یک محصول را می‌خواهیم، دیتابیس درجا پیدایشان کند
+  @@index([productId])
+}
+
+// --- ویژگی‌های داینامیک (مثل: سایز، جنس پارچه، برند) ---
+model Attribute {
+  id      String            @id @default(cuid())
+  name    String // مثلاً: "سایز" یا "جنس"
+  options AttributeOption[]
+}
+
+// --- مقادیر ویژگی‌ها (مثل: دونفره، یک نفره، نخی، پنبه) ---
+model AttributeOption {
+  id          String @id @default(cuid())
+  attributeId String
+  value       String // مثلاً: "دونفره"
+
+  attribute Attribute       @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  variants  VariantOption[] // اتصال به ورینت‌های محصول
+
+  @@unique([attributeId, value]) // عالی برای جلوگیری از دیتای تکراری
+}
+
+// --- تنوع کالا (SKU و قیمت نهایی) ---
+model Variant {
+  id              String  @id @default(cuid())
+  productId       String
+  sku             String  @unique
+  price           Int // قیمت این تنوع خاص
+  stockCount      Int     @default(0)
+  isActive        Boolean @default(true) // امکان فعال/غیرفعال کردن از پنل
+  discountPercent Int     @default(0) // 👈 این خط را اضافه کن
+
+  product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  options    VariantOption[] // لیست ویژگی‌های این ورینت
+  orderItems OrderItem[]
+
+  @@index([productId])
+}
+
+// --- جدول واسط برای اتصال ورینت به مقادیر ویژگی‌ها ---
+model VariantOption {
+  variantId String
+  optionId  String
+
+  variant Variant         @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  option  AttributeOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@id([variantId, optionId]) // کلید ترکیبی خودش ایندکس قوی است
+}
+
+// ==========================================
+// 3. Orders & Commerce
+// ==========================================
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  userId          String
+  status          OrderStatus @default(PENDING)
+  totalAmount     Int
+  shippingAddress String?     @db.Text
+  // --- فیلدهای رهگیری درگاه پرداخت ---
+  authority       String?     @unique // توکن یکتایی که درگاه قبل از پرداخت به ما می‌دهد
+  refId           String?     @unique // شماره پیگیری (رسید دیجیتال) بعد از پرداخت موفق
+  paymentGateway  String? // نام درگاهی که کاربر انتخاب کرده (مثلاً "ZARINPAL" یا "SNAPPPAY")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  user  User        @relation(fields: [userId], references: [id])
+  items OrderItem[]
+
+  @@index([userId]) // برای صفحه سفارشات کاربر
+  // 🔥 اضافه شد: برای پنل ادمین که سفارشات را از جدید به قدیم سورت می‌کند
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id            String @id @default(cuid())
+  orderId       String
+  variantId     String
+  quantity      Int
+  priceAtSale   Int
+  originalPrice Int? // قیمت اصلی (بدون تخفیف) در زمان ثبت سفارش
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([variantId])
+}
+
+// ==========================================
+// 4. CMS & SEO (Ready for n8n Automation)
+// ==========================================
+model Article {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  content     String   @db.Text // محتوای اصلی (HTML یا Markdown)
+  metaTitle   String?
+  metaDesc    String?  @db.Text
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 🔥 اضافه شد: فوق‌العاده حیاتی برای صفحه مقالات (ترکیب شرط انتشار و زمان)
+  @@index([isPublished, createdAt])
+}
+
+// ==========================================
+// 5. Reviews (Stubbed for future logic)
+// ==========================================
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  userId     String
+  rating     Int      @default(5)
+  comment    String   @db.Text
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([userId])
+}
+
+// ==========================================
+// 6. User Addresses (مدیریت حرفه‌ای آدرس‌ها)
+// ==========================================
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  receiver    String // نام گیرنده
+  phone       String // موبایل گیرنده
+  province    String
+  city        String
+  postalCode  String
+  fullAddress String   @db.Text
+  isDefault   Boolean  @default(false) // آدرس پیش‌فرض
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

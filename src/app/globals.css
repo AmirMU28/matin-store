@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  /* اضافه کردن فونت‌های جایگزین برای جلوگیری از پریدن فونت */
+  --font-sans: var(--font-vazirmatn), Tahoma, Arial, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+@layer base {
+  :root {
+    --background: hsl(48 100% 98%);
+    --foreground: hsl(20 14% 10%);
+    --card: hsl(0 0% 100%);
+    --card-foreground: hsl(20 14% 10%);
+    --primary: hsl(30 54% 64%);
+    --primary-foreground: hsl(0 0% 100%);
+    --secondary: hsl(191 91% 36%);
+    --secondary-foreground: hsl(0 0% 100%);
+    --accent: hsl(143 64% 24%);
+    --accent-foreground: hsl(0 0% 100%);
+    --destructive: hsl(0 72% 51%);
+    --destructive-foreground: hsl(0 0% 100%);
+    --border: hsl(30 20% 90%);
+    --input: hsl(30 20% 90%);
+    --ring: hsl(30 54% 64%);
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: hsl(20 14% 4%);
+    --foreground: hsl(0 0% 100%);
+    --card: hsl(20 14% 6%);
+    --card-foreground: hsl(0 0% 100%);
+    --primary: hsl(30 54% 64%);
+    --primary-foreground: hsl(0 0% 100%);
+    --secondary: hsl(191 91% 36%);
+    --secondary-foreground: hsl(0 0% 100%);
+    --accent: hsl(143 64% 24%);
+    --accent-foreground: hsl(0 0% 100%);
+    --destructive: hsl(0 72% 51%);
+    --destructive-foreground: hsl(0 0% 100%);
+    --border: hsl(20 14% 16%);
+    --input: hsl(20 14% 16%);
+    --ring: hsl(30 54% 64%);
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* استایل اجباری برای لینک‌های داخل مقالات و محصولات */
+  .prose a {
+    color: #2563eb !important;
+    text-decoration: underline !important;
+    text-underline-offset: 4px !important;
+    font-weight: 900 !important;
+    transition: color 0.2s ease;
+  }
+
+  .prose a:hover {
+    color: #1e40af !important;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

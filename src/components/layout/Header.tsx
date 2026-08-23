@@ -1,0 +1,228 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Search, ShoppingBag, User, Menu, ChevronDown, Home, Box, Info, LayoutDashboard, BookOpen } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useCartStore } from "@/store/useCartStore";
+
+// تعریف تایپ برای دسته‌بندی‌ها
+interface Category {
+    id: string;
+    name: string;
+    slug: string;
+}
+
+export default function Header() {
+    const [isMounted, setIsMounted] = useState(false);
+    const [isMobileCategoriesOpen, setIsMobileCategoriesOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+
+    // استیت برای نگهداری دسته‌بندی‌های واقعی دیتابیس
+    const [categories, setCategories] = useState<Category[]>([]);
+
+    const pathname = usePathname();
+    const router = useRouter();
+    const totalItems = useCartStore((state) => state.getTotalItems());
+
+    useEffect(() => {
+        setIsMounted(true);
+
+        // درخواست به API برای گرفتن دسته‌بندی‌ها
+        const fetchCategories = async () => {
+            try {
+                const res = await fetch("/api/categories");
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data)) {
+                        setCategories(data);
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to fetch categories", error);
+            }
+        };
+
+        fetchCategories();
+    }, []);
+
+    if (pathname.startsWith("/login") || pathname.startsWith("/register") || pathname.startsWith("/checkout") || pathname.startsWith("/admin")) {
+        return null;
+    }
+
+    const handleSearch = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (searchQuery.trim()) {
+            router.push(`/products?search=${encodeURIComponent(searchQuery)}`);
+            (document.activeElement as HTMLElement)?.blur();
+        }
+    };
+
+    const renderSearchForm = () => (
+        <form onSubmit={handleSearch} className="relative w-full">
+            <button type="submit" className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors">
+                <Search className="w-full h-full" />
+            </button>
+            <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="جستجوی محصول..."
+                className="w-full pr-12 h-11 bg-card border-border/50 focus-visible:ring-primary rounded-full shadow-sm text-sm outline-none"
+            />
+        </form>
+    );
+
+    // تابع کمکی برای رندر کردن لیست دسته‌بندی‌ها
+    const renderCategoriesList = () => {
+        if (categories.length === 0) {
+            return <div className="px-4 py-3 text-sm text-muted-foreground">در حال بارگذاری...</div>;
+        }
+        return categories.map((cat) => (
+            <Link
+                key={cat.id}
+                href={`/category/${cat.slug}`}
+                className="px-4 py-3 text-sm font-medium hover:bg-secondary/10 hover:text-primary transition-colors border-b border-border/30 last:border-0"
+            >
+                {cat.name}
+            </Link>
+        ));
+    };
+
+    return (
+        <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
+            <div className="container mx-auto px-4 py-3 md:h-20 flex flex-col md:flex-row items-center justify-between gap-4">
+
+                <div className="flex items-center justify-between w-full md:w-auto">
+                    <div className="flex items-center gap-3">
+                        <div className="md:hidden">
+                            <Sheet>
+                                <SheetTrigger className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/70 hover:bg-accent/10 hover:text-primary transition-colors">
+                                    <Menu className="h-6 w-6" />
+                                </SheetTrigger>
+                                <SheetContent side="right" className="w-[300px] sm:w-[350px] p-6 overflow-y-auto">
+                                    <div className="flex flex-col gap-8 mt-8">
+                                        <Link href="/" className="text-2xl font-black text-primary tracking-tighter mb-4">
+                                            متین
+                                        </Link>
+                                        <nav className="flex flex-col gap-4">
+                                            <Link href="/" className="flex items-center gap-3 text-foreground/80 hover:text-primary font-medium">
+                                                <Home className="w-5 h-5" /> صفحه اصلی
+                                            </Link>
+                                            <Link href="/dashboard" className="flex items-center gap-3 text-primary hover:text-primary/80 font-bold bg-primary/5 p-2 rounded-lg">
+                                                <LayoutDashboard className="w-5 h-5" /> داشبورد کاربری
+                                            </Link>
+                                            <Link href="/products" className="flex items-center gap-3 text-foreground/80 hover:text-primary font-medium">
+                                                <Box className="w-5 h-5" /> همه محصولات
+                                            </Link>
+
+                                            <div className="flex flex-col gap-2">
+                                                <button
+                                                    onClick={() => setIsMobileCategoriesOpen(!isMobileCategoriesOpen)}
+                                                    className="flex items-center justify-between text-foreground/80 hover:text-primary font-medium w-full"
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <Box className="w-5 h-5" /> دسته‌بندی‌ها
+                                                    </div>
+                                                    <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isMobileCategoriesOpen ? "rotate-180" : ""}`} />
+                                                </button>
+
+                                                <div className={`pl-8 flex-col gap-3 border-l-2 border-border/50 ml-2 overflow-hidden transition-all duration-300 ${isMobileCategoriesOpen ? "flex max-h-screen opacity-100 mt-2" : "max-h-0 opacity-0"}`}>
+                                                    <Link href="/categories" className="text-sm font-bold text-primary mb-2 block">نمایش همه دسته‌بندی‌ها</Link>
+                                                    {categories.map((cat) => (
+                                                        <Link key={cat.id} href={`/category/${cat.slug}`} className="text-sm text-foreground/70 hover:text-primary block">
+                                                            {cat.name}
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            <Link href="/articles" className="flex items-center gap-3 text-foreground/80 hover:text-primary font-medium mt-2">
+                                                <BookOpen className="w-5 h-5" /> مقالات
+                                            </Link>
+                                            <Link href="/about" className="flex items-center gap-3 text-foreground/80 hover:text-primary font-medium mt-2">
+                                                <Info className="w-5 h-5" /> درباره ما
+                                            </Link>
+                                        </nav>
+                                    </div>
+                                </SheetContent>
+                            </Sheet>
+                        </div>
+
+                        <Link href="/" className="flex items-center gap-2">
+                            <span className="text-3xl font-black text-primary tracking-tighter">متین</span>
+                        </Link>
+                    </div>
+
+                    <div className="flex items-center gap-4 md:hidden">
+                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors">
+                            <User className="w-6 h-6" />
+                        </Link>
+                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors">
+                            <ShoppingBag className="w-6 h-6" />
+                            {isMounted && totalItems > 0 && (
+                                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-primary text-primary-foreground text-[10px] font-black rounded-full shadow-sm">
+                                    {totalItems.toLocaleString("fa-IR")}
+                                </span>
+                            )}
+                        </Link>
+                    </div>
+                </div>
+
+                <div className="w-full md:hidden">
+                    {renderSearchForm()}
+                </div>
+
+                <nav className="hidden md:flex items-center gap-6 lg:gap-8 mr-4 w-full">
+                    <Link href="/" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0">
+                        صفحه اصلی
+                    </Link>
+
+                    <div className="relative group shrink-0">
+                        <button className="flex items-center gap-1 text-sm font-medium text-foreground/80 hover:text-primary transition-colors py-4">
+                            دسته‌بندی‌ها
+                            <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180" />
+                        </button>
+                        <div className="absolute top-full right-0 w-48 bg-card border border-border/50 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 flex flex-col overflow-hidden z-50">
+                            <Link href="/categories" className="px-4 py-3 text-sm font-black bg-primary/5 text-primary hover:bg-primary/10 transition-colors border-b border-border/50">همه دسته‌بندی‌ها</Link>
+                            {renderCategoriesList()}
+                        </div>
+                    </div>
+
+                    <Link href="/products" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0">
+                        فروشگاه
+                    </Link>
+
+                    <Link href="/articles" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0">
+                        مقالات
+                    </Link>
+
+                    <Link href="/dashboard" className="text-sm font-bold text-foreground/80 hover:text-primary transition-colors shrink-0">
+                        داشبورد
+                    </Link>
+
+                    <div className="flex w-full md:flex-1 md:max-w-md relative mr-auto">
+                        {renderSearchForm()}
+                    </div>
+
+                    <div className="flex items-center gap-4 shrink-0">
+                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors">
+                            <User className="w-6 h-6" />
+                        </Link>
+                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors">
+                            <ShoppingBag className="w-6 h-6" />
+                            {isMounted && totalItems > 0 && (
+                                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-primary text-primary-foreground text-[10px] font-black rounded-full shadow-sm">
+                                    {totalItems.toLocaleString("fa-IR")}
+                                </span>
+                            )}
+                        </Link>
+                    </div>
+                </nav>
+
+            </div>
+        </header>
+    );
+}

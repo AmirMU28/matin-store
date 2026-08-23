@@ -1,0 +1,1602 @@
+﻿
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\layout.tsx
+========================================
+
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { LayoutDashboard, Tags, Package, ShoppingCart, FileText, ArrowRight } from "lucide-react";
+
+export default async function AdminLayout({
+    children,
+}: {
+    children: React.ReactNode;
+}) {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user || session.user.role !== "ADMIN") {
+        redirect("/");
+    }
+
+    return (
+        <div className="min-h-screen bg-background pb-12">
+
+            {/* Ù†ÙˆØ§Ø± Ø´ÛŒØ´Ù‡â€ŒØ§ÛŒ Ùˆ Ú†Ø³Ø¨Ø§Ù† Ù…Ø®ØµÙˆØµ Ù…ÙˆØ¨Ø§ÛŒÙ„ */}
+            <div className="lg:hidden sticky top-0 z-40 w-full bg-background/70 backdrop-blur-xl border-b border-border/50 py-3 shadow-sm px-4">
+                <nav className="flex items-center gap-2 overflow-x-auto hide-scrollbar snap-x">
+                    <Link href="/admin" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary/10 text-primary font-bold text-sm whitespace-nowrap snap-start border border-primary/20">
+                        <LayoutDashboard className="w-4 h-4" />
+                        Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯
+                    </Link>
+                    <Link href="/admin/categories" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                        <Tags className="w-4 h-4" />
+                        Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ
+                    </Link>
+                    <Link href="/admin/attributes" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                        <Tags className="w-4 h-4" />
+                        ÙˆÛŒÚ˜Ú¯ÛŒ Ù‡Ø§
+                    </Link>
+                    <Link href="/admin/products" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                        <Package className="w-4 h-4" />
+                        Ù…Ø­ØµÙˆÙ„Ø§Øª
+                    </Link>
+                    <Link href="/admin/orders" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                        <ShoppingCart className="w-4 h-4" />
+                        Ø³ÙØ§Ø±Ø´Ø§Øª
+                    </Link>
+                    <Link href="/admin/articles" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                        <FileText className="w-4 h-4" />
+                        Ù…Ù‚Ø§Ù„Ø§Øª ÙˆØ¨Ù„Ø§Ú¯
+                    </Link>
+                </nav>
+            </div>
+
+            <div className="container mx-auto px-4 py-6 md:py-12">
+                <div className="flex flex-col lg:flex-row gap-8 items-start">
+
+                    {/* Ø³Ø§ÛŒØ¯Ø¨Ø§Ø± Ú©Ù„Ø§Ø³ÛŒÚ© Ù…Ø®ØµÙˆØµ Ø¯Ø³Ú©ØªØ§Ù¾ */}
+                    <aside className="hidden lg:block w-full lg:w-1/4 bg-card p-6 rounded-3xl border border-border/50 shadow-sm sticky top-28 space-y-2">
+                        <div className="flex items-center justify-between pb-6 mb-4 border-b border-border/50">
+                            <h1 className="font-black text-foreground text-base">Ù¾Ù†Ù„ Ù…Ø¯ÛŒØ±ÛŒØª Ù…ØªÛŒÙ†</h1>
+                            <span className="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">Ù…Ø¯ÛŒØ± Ú©Ù„</span>
+                        </div>
+
+                        <nav className="space-y-1">
+                            <Link href="/admin" className="flex items-center p-3 rounded-2xl bg-primary/10 text-primary font-bold text-sm transition-colors">
+                                <LayoutDashboard className="w-5 h-5 ml-3" />
+                                Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯
+                            </Link>
+                            <Link href="/admin/categories" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                                <Tags className="w-5 h-5 ml-3" />
+                                Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ
+                            </Link>
+                            <Link href="/admin/attributes" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                                <Tags className="w-5 h-5 ml-3" />
+                                ÙˆÛŒÚ˜Ú¯ÛŒ Ù‡Ø§
+                            </Link>
+                            <Link href="/admin/products" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                                <Package className="w-5 h-5 ml-3" />
+                                Ù…Ø­ØµÙˆÙ„Ø§Øª
+                            </Link>
+                            <Link href="/admin/orders" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                                <ShoppingCart className="w-5 h-5 ml-3" />
+                                Ø³ÙØ§Ø±Ø´Ø§Øª
+                            </Link>
+                            <Link href="/admin/articles" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                                <FileText className="w-5 h-5 ml-3" />
+                                Ù…Ù‚Ø§Ù„Ø§Øª ÙˆØ¨Ù„Ø§Ú¯
+                            </Link>
+                        </nav>
+
+                        <div className="pt-4 mt-4 border-t border-border/50">
+                            <Link href="/" className="flex items-center p-3 rounded-2xl text-secondary hover:bg-secondary/10 font-medium text-sm transition-colors">
+                                <ArrowRight className="w-5 h-5 ml-3" />
+                                Ø¨Ø§Ø²Ú¯Ø´Øª Ø¨Ù‡ Ø³Ø§ÛŒØª
+                            </Link>
+                        </div>
+                    </aside>
+
+                    {/* Ù…Ø­ØªÙˆØ§ÛŒ Ø§ØµÙ„ÛŒ ØµÙØ­Ø§Øª Ø§Ø¯Ù…ÛŒÙ† */}
+                    <div className="w-full lg:w-3/4 space-y-8">
+                        {children}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\page.tsx
+========================================
+
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { db } from "@/lib/db";
+import { Package, ShoppingCart, Users, DollarSign, TrendingUp, Award } from "lucide-react";
+import SalesChart from "@/components/admin/SalesChart";
+
+export default async function AdminDashboardPage() {
+    const session = await getServerSession(authOptions);
+
+    // Ú¯Ø±ÙØªÙ† Ø¢Ù…Ø§Ø± Ú©Ù„ÛŒ
+    const productsCount = await db.product.count();
+    const ordersCount = await db.order.count();
+    const usersCount = await db.user.count();
+
+    const orders = await db.order.findMany({
+        select: { totalAmount: true, status: true, createdAt: true }
+    });
+    const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
+
+    // Ú¯Ø±ÙØªÙ† Ûµ Ù…Ø­ØµÙˆÙ„ Ù¾Ø±ÙØ±ÙˆØ´ Ø¨Ø± Ø§Ø³Ø§Ø³ ØªØ¹Ø¯Ø§Ø¯ ÙØ±ÙˆØ´ Ø¯Ø± OrderItem
+    // (Ø§Ú¯Ø± Ø³ÙØ§Ø±Ø´ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø¨Ø§Ø´Ø¯ØŒ Ø¨Ù‡ ØµÙˆØ±Øª Ø®ÙˆØ¯Ú©Ø§Ø± ÛŒÚ© Ø¢Ø±Ø§ÛŒÙ‡ Ø®Ø§Ù„ÛŒ Ø¨Ø±Ù…ÛŒâ€ŒÚ¯Ø±Ø¯Ø§Ù†Ø¯ Ø¨Ø¯ÙˆÙ† Ø§ÛŒÙ†Ú©Ù‡ Ø§Ø±ÙˆØ± Ø¨Ø¯Ù‡Ø¯)
+    const topOrderItems = await db.orderItem.groupBy({
+        by: ['variantId'],
+        _sum: {
+            quantity: true,
+        },
+        orderBy: {
+            _sum: {
+                quantity: 'desc',
+            },
+        },
+        take: 5,
+    });
+
+    // Ù¾ÛŒØ¯Ø§ Ú©Ø±Ø¯Ù† Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú©Ø§Ù…Ù„ Ù…Ø­ØµÙˆÙ„Ø§ØªÙ Ù¾Ø±ÙØ±ÙˆØ´
+    const topProducts = [];
+    for (const item of topOrderItems) {
+        const variant = await db.variant.findUnique({
+            where: { id: item.variantId },
+            include: { product: { include: { images: true } } }
+        });
+        if (variant?.product) {
+            topProducts.push({
+                ...variant.product,
+                totalSold: item._sum.quantity || 0,
+                mainImage: variant.product.images[0]?.url || "/images/matin-logo.png"
+            });
+        }
+    }
+
+    return (
+        <div className="space-y-8">
+            <div>
+                <h1 className="text-2xl font-black text-foreground">Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ù…Ø¯ÛŒØ±ÛŒØª</h1>
+                <p className="text-sm text-foreground/60 mt-1">Ø®ÙˆØ´ Ø¢Ù…Ø¯ÛŒØ¯ØŒ {session?.user?.name || "Ù…Ø¯ÛŒØ± Ø¹Ø²ÛŒØ²"}. ÙˆØ¶Ø¹ÛŒØª Ú©Ù„ÛŒ ÙØ±ÙˆØ´Ú¯Ø§Ù‡ Ø±Ø§ Ø¯Ø± ÛŒÚ© Ù†Ú¯Ø§Ù‡ Ø¨Ø±Ø±Ø³ÛŒ Ú©Ù†ÛŒØ¯.</p>
+            </div>
+
+            {/* Ú©Ø§Ø±Øªâ€ŒÙ‡Ø§ÛŒ Ø¢Ù…Ø§Ø±ÛŒ Ø³Ø±ÛŒØ¹ */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-card p-6 rounded-2xl border border-border/50 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                        <DollarSign className="w-6 h-6" />
+                    </div>
+                    <div>
+                        <span className="text-xs text-foreground/50 block">Ù…Ø¬Ù…ÙˆØ¹ ÙØ±ÙˆØ´ Ú©Ù„</span>
+                        <span className="text-lg font-black text-foreground">{totalRevenue.toLocaleString("fa-IR")} <span className="text-xs font-normal">ØªÙˆÙ…Ø§Ù†</span></span>
+                    </div>
+                </div>
+
+                <div className="bg-card p-6 rounded-2xl border border-border/50 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 bg-secondary/10 rounded-xl flex items-center justify-center text-secondary">
+                        <ShoppingCart className="w-6 h-6" />
+                    </div>
+                    <div>
+                        <span className="text-xs text-foreground/50 block">Ú©Ù„ Ø³ÙØ§Ø±Ø´Ø§Øª</span>
+                        <span className="text-lg font-black text-foreground">{ordersCount.toLocaleString("fa-IR")} Ø³ÙØ§Ø±Ø´</span>
+                    </div>
+                </div>
+
+                <div className="bg-card p-6 rounded-2xl border border-border/50 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center text-accent">
+                        <Package className="w-6 h-6" />
+                    </div>
+                    <div>
+                        <span className="text-xs text-foreground/50 block">Ù…Ø­ØµÙˆÙ„Ø§Øª ÙØ±ÙˆØ´Ú¯Ø§Ù‡</span>
+                        <span className="text-lg font-black text-foreground">{productsCount.toLocaleString("fa-IR")} Ù…Ø­ØµÙˆÙ„</span>
+                    </div>
+                </div>
+
+                <div className="bg-card p-6 rounded-2xl border border-border/50 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center text-orange-500">
+                        <Users className="w-6 h-6" />
+                    </div>
+                    <div>
+                        <span className="text-xs text-foreground/50 block">Ú©Ø§Ø±Ø¨Ø±Ø§Ù† Ø«Ø¨Øªâ€ŒÙ†Ø§Ù…ÛŒ</span>
+                        <span className="text-lg font-black text-foreground">{usersCount.toLocaleString("fa-IR")} Ù†ÙØ±</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Ø¨Ø®Ø´ Ù†Ù…ÙˆØ¯Ø§Ø± Ùˆ Ù…Ø­ØµÙˆÙ„Ø§Øª Ù¾Ø±ÙØ±ÙˆØ´ (Grid Ø¯Ùˆ Ù‚Ø³Ù…ØªÛŒ) */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                {/* Ù†Ù…ÙˆØ¯Ø§Ø± Ø´Ù…Ø§ØªÛŒÚ© Ø±ÙˆÙ†Ø¯ ÙØ±ÙˆØ´ (Ø³Ù…Øª Ø±Ø§Ø³Øª - Û² Ø³ØªÙˆÙ†) */}
+                <div className="lg:col-span-2 bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm flex flex-col justify-between">
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-2">
+                            <TrendingUp className="w-5 h-5 text-primary" />
+                            <h2 className="text-lg font-black text-foreground">Ø±ÙˆÙ†Ø¯ ÙØ±ÙˆØ´Ú¯Ø§Ù‡</h2>
+                        </div>
+                        <span className="text-xs bg-secondary/10 text-secondary font-bold px-3 py-1 rounded-full">
+                            ÙˆØ¶Ø¹ÛŒØª Ø²Ù†Ø¯Ù‡
+                        </span>
+                    </div>
+
+                    {/* Ú©Ø§Ø¯Ø± Ù…Ø¯Ø±Ù† Ø¨Ø±Ø§ÛŒ Ù†Ù…Ø§ÛŒØ´ Ù†Ù…ÙˆØ¯Ø§Ø± ÛŒØ§ Ø­Ø§Ù„Øª Ø®Ø§Ù„ÛŒ */}
+                    {/* Ù†Ù…ÙˆØ¯Ø§Ø± Ø±ÙˆÙ†Ø¯ ÙØ±ÙˆØ´ */}
+                    <div className="lg:col-span-2 bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm flex flex-col justify-between">
+                        <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-2">
+                                <TrendingUp className="w-5 h-5 text-primary" />
+                                <h2 className="text-lg font-black text-foreground">Ø±ÙˆÙ†Ø¯ ÙØ±ÙˆØ´Ú¯Ø§Ù‡</h2>
+                            </div>
+                            <span className="text-xs bg-secondary/10 text-secondary font-bold px-3 py-1 rounded-full">
+                                ÙˆØ¶Ø¹ÛŒØª Ø²Ù†Ø¯Ù‡
+                            </span>
+                        </div>
+
+                        {/* Ø¬Ø§ÛŒÚ¯Ø²ÛŒÙ†ÛŒ Ú©Ø§Ø¯Ø± Ø®Ø§Ù„ÛŒ Ø¨Ø§ Ú©Ø§Ù…Ù¾ÙˆÙ†Ù†Øª Ù†Ù…ÙˆØ¯Ø§Ø± Ùˆ Ø§Ø±Ø³Ø§Ù„ Ø³ÙØ§Ø±Ø´Ø§Øª Ø¨Ù‡ Ø¢Ù† */}
+                        <SalesChart orders={orders} />
+                    </div>
+                </div>
+
+                {/* Ûµ Ù…Ø­ØµÙˆÙ„ Ù¾Ø±ÙØ±ÙˆØ´ (Ø³Ù…Øª Ú†Ù¾ - Û± Ø³ØªÙˆÙ†) */}
+                <div className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
+                    <div className="flex items-center gap-2 pb-4 border-b border-border/50">
+                        <Award className="w-5 h-5 text-accent" />
+                        <h2 className="text-lg font-black text-foreground">Ù…Ø­ØµÙˆÙ„Ø§Øª Ù¾Ø±ÙØ±ÙˆØ´</h2>
+                    </div>
+
+                    {topProducts.length === 0 ? (
+                        <div className="bg-background p-6 rounded-2xl border border-dashed border-border/80 text-center">
+                            <Package className="w-8 h-8 text-foreground/20 mx-auto mb-2" />
+                            <p className="text-xs text-foreground/50 font-medium">Ù‡Ù†ÙˆØ² ÙØ±ÙˆØ´ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {topProducts.map((product, index) => (
+                                <div key={`${product.id}-${index}`} className="flex items-center gap-4 bg-background p-3 rounded-2xl border border-border/50">
+                                    <span className="text-xs font-black text-foreground/40 w-4">{index + 1}</span>
+                                    <div className="w-12 h-12 rounded-xl bg-secondary/5 overflow-hidden shrink-0 border border-border/50">
+                                        <img src={product.mainImage} alt={product.name} className="w-full h-full object-cover" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="font-bold text-xs text-foreground truncate">{product.name}</h3>
+                                        <span className="text-[10px] text-foreground/50">{product.totalSold} ÙØ±ÙˆØ´</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\articles\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import Link from "next/link";
+import { FileText, Plus, Trash2, Edit, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+
+export default async function AdminArticlesPage() {
+    // Ø¯Ø±ÛŒØ§ÙØª Ù…Ù‚Ø§Ù„Ø§Øª Ùˆ Ù…Ø±ØªØ¨â€ŒØ³Ø§Ø²ÛŒ Ø¨Ø± Ø§Ø³Ø§Ø³ Ø²Ù…Ø§Ù† (Ø§ÙˆÙ„ÙˆÛŒØª Ø¨Ø§ Ø¬Ø¯ÛŒØ¯ØªØ±ÛŒÙ†â€ŒÙ‡Ø§ Ùˆ Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒâ€ŒØ´Ø¯Ù‡â€ŒÙ‡Ø§)
+    const articles = await db.article.findMany({
+        orderBy: { createdAt: "desc" }
+    });
+
+    const now = new Date();
+
+    async function createArticle(formData: FormData) {
+        "use server";
+        const title = formData.get("title") as string;
+        const content = formData.get("content") as string;
+        const isPublished = formData.get("isPublished") === "on";
+        const slug = title.replace(/\s+/g, '-').toLowerCase() + "-" + Math.floor(Math.random() * 10000);
+
+        await db.article.create({
+            data: {
+                title,
+                slug,
+                content: content || "Ù…Ø­ØªÙˆØ§ÛŒ Ù…Ù‚Ø§Ù„Ù‡ Ø¯Ø± Ø§ÛŒÙ†Ø¬Ø§ Ù‚Ø±Ø§Ø± Ù…ÛŒâ€ŒÚ¯ÛŒØ±Ø¯...",
+                isPublished
+            }
+        });
+
+        revalidatePath("/admin/articles");
+    }
+
+    async function deleteArticle(formData: FormData) {
+        "use server";
+        const id = formData.get("id") as string;
+        await db.article.delete({ where: { id } });
+        revalidatePath("/admin/articles");
+    }
+
+    return (
+        <div className="space-y-8 max-w-5xl mx-auto px-4 sm:px-6 py-6">
+            <div>
+                <h1 className="text-2xl font-black text-foreground">Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ù‚Ø§Ù„Ø§Øª Ùˆ ÙˆØ¨Ù„Ø§Ú¯</h1>
+                <p className="text-xs text-foreground/50 mt-1">Ø§Ù†ØªØ´Ø§Ø± Ù…Ø­ØªÙˆØ§ØŒ Ø³Ø¦Ùˆ Ùˆ Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒ Ù…Ù‚Ø§Ù„Ø§Øª Ø¨Ø±Ø§ÛŒ Ø¬Ø°Ø¨ ØªØ±Ø§ÙÛŒÚ©</p>
+            </div>
+
+            {/* ÙØ±Ù… Ø³Ø±ÛŒØ¹ Ø§ÙØ²ÙˆØ¯Ù† Ù…Ù‚Ø§Ù„Ù‡ */}
+            <form action={createArticle} className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-4">
+                <h2 className="font-bold text-sm text-foreground">Ø§ÛŒØ¬Ø§Ø¯ Ù…Ù‚Ø§Ù„Ù‡ Ø³Ø±ÛŒØ¹</h2>
+                <div className="grid grid-cols-1 gap-4">
+                    <Input name="title" placeholder="Ø¹Ù†ÙˆØ§Ù† Ù…Ù‚Ø§Ù„Ù‡ (Ù…Ø«Ù„Ø§Ù‹: Ûµ Ù†Ú©ØªÙ‡ Ø¨Ø±Ø§ÛŒ Ø§Ù†ØªØ®Ø§Ø¨ Ø±ÙˆØªØ®ØªÛŒ)" required className="h-12 bg-background" />
+                    <RichTextEditor
+                        name="content"
+                        defaultValue=""
+                    />
+                    <div className="flex items-center gap-2">
+                        <input type="checkbox" name="isPublished" defaultChecked id="newPub" className="accent-primary w-4 h-4 cursor-pointer" />
+                        <label htmlFor="newPub" className="text-xs font-bold text-foreground/70 cursor-pointer">Ø§Ù†ØªØ´Ø§Ø± Ù…Ø³ØªÙ‚ÛŒÙ… (ØªÛŒÚ© Ø±Ø§ Ø¨Ø±Ø¯Ø§Ø±ÛŒØ¯ ØªØ§ Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³ Ø´ÙˆØ¯)</label>
+                    </div>
+                </div>
+                <div className="flex justify-end">
+                    <Button type="submit" className="h-11 px-6 rounded-2xl text-xs font-bold">
+                        <Plus className="w-4 h-4 ml-1" /> Ø³Ø§Ø®Øª Ùˆ Ø°Ø®ÛŒØ±Ù‡
+                    </Button>
+                </div>
+            </form>
+
+            {/* Ù„ÛŒØ³Øª Ù…Ù‚Ø§Ù„Ø§Øª */}
+            <div className="space-y-4">
+                {articles.map((article) => {
+                    const isFuture = new Date(article.createdAt) > now;
+                    return (
+                        <div key={article.id} className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <FileText className="w-4 h-4 text-primary" />
+                                    <h3 className="font-black text-sm text-foreground">{article.title}</h3>
+
+                                    {/* ÙˆØ¶Ø¹ÛŒØª Ø§Ù†ØªØ´Ø§Ø± / Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³ / Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒ Ø´Ø¯Ù‡ */}
+                                    {!article.isPublished ? (
+                                        <span className="bg-yellow-500/10 text-yellow-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                            <XCircle className="w-3 h-3" /> Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³
+                                        </span>
+                                    ) : isFuture ? (
+                                        <span className="bg-blue-500/10 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                            <Clock className="w-3 h-3" /> Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒ Ø´Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ø¢ÛŒÙ†Ø¯Ù‡
+                                        </span>
+                                    ) : (
+                                        <span className="bg-green-500/10 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                            <CheckCircle className="w-3 h-3" /> Ù…Ù†ØªØ´Ø± Ø´Ø¯Ù‡
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="text-[10px] text-foreground/50 flex gap-4">
+                                    <span>ØªØ§Ø±ÛŒØ®/Ø§ÙˆÙ„ÙˆÛŒØª: {new Date(article.createdAt).toLocaleString("fa-IR")}</span>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 justify-end">
+                                <Link href={`/admin/articles/${article.id}/edit`}>
+                                    <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 text-xs font-bold">
+                                        <Edit className="w-4 h-4 ml-1 text-secondary" /> Ù…Ø¯ÛŒØ±ÛŒØª Ú©Ø§Ù…Ù„
+                                    </Button>
+                                </Link>
+                                <form action={deleteArticle}>
+                                    <input type="hidden" name="id" value={article.id} />
+                                    <Button variant="ghost" size="sm" type="submit" className="text-destructive hover:bg-destructive/10 rounded-xl h-10 px-3">
+                                        <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                </form>
+                            </div>
+                        </div>
+                    );
+                })}
+
+                {articles.length === 0 && (
+                    <div className="bg-card p-12 rounded-3xl border border-dashed border-border/80 text-center space-y-3">
+                        <FileText className="w-12 h-12 text-foreground/20 mx-auto" />
+                        <p className="text-sm font-bold text-foreground/60">Ù‡Ù†ÙˆØ² Ù‡ÛŒÚ† Ù…Ù‚Ø§Ù„Ù‡â€ŒØ§ÛŒ Ù†ÙˆØ´ØªÙ‡ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\articles\[id]\edit\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FileText, ArrowRight, Save, CalendarClock, Link as LinkIcon } from "lucide-react";
+import Link from "next/link";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function EditArticlePage({ params }: Props) {
+    const resolvedParams = await params;
+
+    const article = await db.article.findUnique({
+        where: { id: resolvedParams.id }
+    });
+
+    if (!article) redirect("/admin/articles");
+
+    async function updateArticle(formData: FormData) {
+        "use server";
+        const title = formData.get("title") as string;
+        const content = formData.get("content") as string;
+        const metaTitle = formData.get("metaTitle") as string;
+        const metaDesc = formData.get("metaDesc") as string;
+        const isPublished = formData.get("isPublished") === "on";
+        const publishDate = formData.get("publishDate") as string;
+
+        // ØªØ¨Ø¯ÛŒÙ„ ØªØ§Ø±ÛŒØ®Ù ÙˆØ±ÙˆØ¯ÛŒ Ø¨Ù‡ Ø¢Ø¨Ø¬Ú©Øª Date Ø¨Ø±Ø§ÛŒ Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒ Ùˆ Ø§ÙˆÙ„ÙˆÛŒØªâ€ŒØ¨Ù†Ø¯ÛŒ
+        const parsedDate = publishDate ? new Date(publishDate) : new Date();
+
+        await db.article.update({
+            where: { id: resolvedParams.id },
+            data: {
+                title,
+                content,
+                metaTitle,
+                metaDesc,
+                isPublished,
+                createdAt: parsedDate // Ø¢Ù¾Ø¯ÛŒØª Ø²Ù…Ø§Ù† Ø¨Ø±Ø§ÛŒ Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒ Ùˆ ØªØºÛŒÛŒØ± ØªØ±ØªÛŒØ¨ Ù†Ù…Ø§ÛŒØ´
+            }
+        });
+
+        revalidatePath("/admin/articles");
+        redirect("/admin/articles");
+    }
+
+    // ÙØ±Ù…Øª Ú©Ø±Ø¯Ù† ØªØ§Ø±ÛŒØ® Ø¨Ø±Ø§ÛŒ Input Ù†ÙˆØ¹ datetime-local (Ù†ÛŒØ§Ø² Ø¨Ù‡ ÙØ±Ù…Øª YYYY-MM-DDThh:mm Ø¯Ø§Ø±Ø¯)
+    // Ø¨Ø±Ø§ÛŒ Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø§Ø±ÙˆØ± ØªØ§ÛŒÙ…â€ŒØ²ÙˆÙ†ØŒ Ø§ÛŒØ²ÙˆØ§Ø³ØªØ±ÛŒÙ†Ú¯ Ø±Ø§ Ø¯Ø³ØªÚ©Ø§Ø±ÛŒ Ù…ÛŒâ€ŒÚ©Ù†ÛŒÙ…
+    const localDateStr = new Date(new Date(article.createdAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+    return (
+        <div className="max-w-4xl mx-auto space-y-8 px-4 sm:px-6 py-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-black text-foreground">ÙˆÛŒØ±Ø§ÛŒØ´ Ù¾ÛŒØ´Ø±ÙØªÙ‡ Ù…Ù‚Ø§Ù„Ù‡</h1>
+                </div>
+                <Link href="/admin/articles">
+                    <Button variant="outline" size="sm" className="rounded-xl gap-2">
+                        <ArrowRight className="w-4 h-4" /> Ø¨Ø§Ø²Ú¯Ø´Øª
+                    </Button>
+                </Link>
+            </div>
+
+            <form action={updateArticle} className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* Ø³ØªÙˆÙ† Ø§ØµÙ„ÛŒ: Ù…Ø­ØªÙˆØ§ */}
+                    <div className="md:col-span-2 space-y-6">
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                                <FileText className="w-4 h-4 text-primary" /> Ø¹Ù†ÙˆØ§Ù† Ù…Ù‚Ø§Ù„Ù‡
+                            </label>
+                            <Input name="title" defaultValue={article.title} required className="h-12 bg-background font-bold text-lg" />
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-foreground/70">Ù…ØªÙ† Ù…Ù‚Ø§Ù„Ù‡ (Markdown ÛŒØ§ HTML Ù…Ø¬Ø§Ø² Ø§Ø³Øª)</label>
+                            <RichTextEditor
+                                name="content"
+                                defaultValue={article.content || ""}
+                            />
+                            <p className="text-[10px] text-foreground/50">Ø¨Ø±Ø§ÛŒ Ø§ÙØ²ÙˆØ¯Ù† ØªØµÙˆÛŒØ± Ø¯Ø± Ù…ØªÙ†ØŒ Ø¢Ø¯Ø±Ø³ ØªØµÙˆÛŒØ± Ø±Ø§ Ø¨Ù‡ Ø§ÛŒÙ† Ø´Ú©Ù„ Ù‚Ø±Ø§Ø± Ø¯Ù‡ÛŒØ¯: <code className="bg-secondary/10 px-1 py-0.5 rounded text-secondary">&lt;img src="/images/your-image.jpg" /&gt;</code></p>
+                        </div>
+                    </div>
+
+                    {/* Ø³ØªÙˆÙ† Ú©Ù†Ø§Ø±ÛŒ: Ø³Ø¦Ùˆ Ùˆ Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒ */}
+                    <div className="space-y-6">
+                        <div className="bg-background p-5 rounded-2xl border border-border/50 space-y-4">
+                            <h3 className="font-bold text-sm border-b border-border/50 pb-2">ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø§Ù†ØªØ´Ø§Ø±</h3>
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                                    <CalendarClock className="w-4 h-4 text-primary" /> Ø²Ù…Ø§Ù† Ùˆ Ø§ÙˆÙ„ÙˆÛŒØª Ø§Ù†ØªØ´Ø§Ø±
+                                </label>
+                                <Input
+                                    type="datetime-local"
+                                    name="publishDate"
+                                    defaultValue={localDateStr}
+                                    className="h-11 bg-card dir-ltr text-right text-xs"
+                                />
+                                <p className="text-[10px] text-foreground/50 leading-tight">ØªØ§Ø±ÛŒØ® Ø¯Ø± Ø¢ÛŒÙ†Ø¯Ù‡ = Ø²Ù…Ø§Ù†â€ŒØ¨Ù†Ø¯ÛŒ.<br />ØªØ§Ø±ÛŒØ® Ø¬Ø¯ÛŒØ¯ØªØ± = Ø§ÙˆÙ„ÙˆÛŒØª Ø¨Ø§Ù„Ø§ØªØ± Ø¯Ø± Ù„ÛŒØ³Øª.</p>
+                            </div>
+
+                            <label className="flex items-center gap-3 pt-2 cursor-pointer group">
+                                <input
+                                    type="checkbox"
+                                    name="isPublished"
+                                    defaultChecked={article.isPublished}
+                                    className="w-5 h-5 accent-primary cursor-pointer"
+                                />
+                                <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                                    Ø§Ù†ØªØ´Ø§Ø± Ø¹Ù…ÙˆÙ…ÛŒ (Ø¯Ø± ØºÛŒØ± Ø§ÛŒÙ† ØµÙˆØ±Øª Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³)
+                                </span>
+                            </label>
+                        </div>
+
+                        <div className="bg-background p-5 rounded-2xl border border-border/50 space-y-4">
+                            <h3 className="font-bold text-sm border-b border-border/50 pb-2">Ø³Ø¦Ùˆ (SEO Meta)</h3>
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-foreground/70">Ø¹Ù†ÙˆØ§Ù† Ú¯ÙˆÚ¯Ù„ (Meta Title)</label>
+                                <Input name="metaTitle" defaultValue={article.metaTitle || ""} placeholder="Ù†Ù‡Ø§ÛŒØªØ§ Û¶Û° Ú©Ø§Ø±Ø§Ú©ØªØ±" className="h-10 bg-card text-xs" />
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-foreground/70">ØªÙˆØ¶ÛŒØ­Ø§Øª Ú¯ÙˆÚ¯Ù„ (Meta Desc)</label>
+                                <textarea
+                                    name="metaDesc"
+                                    rows={4}
+                                    defaultValue={article.metaDesc || ""}
+                                    placeholder="Ø®Ù„Ø§ØµÙ‡ Ø¬Ø°Ø§Ø¨ Ù†Ù‡Ø§ÛŒØªØ§ Û±Û¶Û° Ú©Ø§Ø±Ø§Ú©ØªØ±"
+                                    className="w-full rounded-xl bg-card border border-border/50 p-3 text-xs outline-none focus:border-primary resize-none"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="pt-6 border-t border-border/50 flex justify-end">
+                    <Button type="submit" className="h-12 px-10 rounded-2xl font-bold text-sm shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2">
+                        <Save className="w-4 h-4" /> Ø°Ø®ÛŒØ±Ù‡ Ùˆ Ø¨Ø±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ
+                    </Button>
+                </div>
+            </form>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\attributes\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export default async function AttributesPage() {
+    const attributes = await db.attribute.findMany({
+        include: { options: true }
+    });
+
+    // Ø§ÙØ²ÙˆØ¯Ù† ÙˆÛŒÚ˜Ú¯ÛŒ Ø§ØµÙ„ÛŒ (Ù…Ø«Ù„Ø§Ù‹: Ø³Ø§ÛŒØ²)
+    async function addAttribute(formData: FormData) {
+        "use server";
+        const name = formData.get("name") as string;
+        await db.attribute.create({ data: { name } });
+        revalidatePath("/admin/attributes");
+    }
+
+    // Ø­Ø°Ù ÙˆÛŒÚ˜Ú¯ÛŒ Ø§ØµÙ„ÛŒ (Ø¨Ø§ ØªÙ…Ø§Ù… Ø²ÛŒØ±Ù…Ø¬Ù…ÙˆØ¹Ù‡â€ŒÙ‡Ø§)
+    async function deleteAttribute(formData: FormData) {
+        "use server";
+        const id = formData.get("id") as string;
+        await db.attribute.delete({ where: { id } });
+        revalidatePath("/admin/attributes");
+    }
+
+    // Ø§ÙØ²ÙˆØ¯Ù† Ú¯Ø²ÛŒÙ†Ù‡ Ø²ÛŒØ±Ù…Ø¬Ù…ÙˆØ¹Ù‡ (Ù…Ø«Ù„Ø§Ù‹: Ø¯ÙˆÙ†ÙØ±Ù‡)
+    async function addOption(formData: FormData) {
+        "use server";
+        const attributeId = formData.get("attributeId") as string;
+        const value = formData.get("value") as string;
+        await db.attributeOption.create({ data: { attributeId, value } });
+        revalidatePath("/admin/attributes");
+    }
+
+    // Ø­Ø°Ù ÛŒÚ© Ú¯Ø²ÛŒÙ†Ù‡ Ø²ÛŒØ±Ù…Ø¬Ù…ÙˆØ¹Ù‡ Ø®Ø§Øµ
+    async function deleteOption(formData: FormData) {
+        "use server";
+        const id = formData.get("id") as string;
+        await db.attributeOption.delete({ where: { id } });
+        revalidatePath("/admin/attributes");
+    }
+
+    return (
+        <div className="space-y-8">
+            <h1 className="text-xl font-black text-foreground">Ù…Ø¯ÛŒØ±ÛŒØª ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ÛŒ Ù…Ø­ØµÙˆÙ„Ø§Øª</h1>
+
+            {/* ÙØ±Ù… Ø§ÙØ²ÙˆØ¯Ù† ÙˆÛŒÚ˜Ú¯ÛŒ Ø§ØµÙ„ÛŒ */}
+            <form action={addAttribute} className="bg-card p-6 rounded-2xl border border-border/50 flex gap-4">
+                <Input name="name" placeholder="Ù†Ø§Ù… ÙˆÛŒÚ˜Ú¯ÛŒ Ø¬Ø¯ÛŒØ¯ (Ù…Ø«Ù„Ø§Ù‹: Ø³Ø§ÛŒØ²ØŒ Ø±Ù†Ú¯...)" required className="h-12" />
+                <Button type="submit" className="h-12 px-6"> <Plus className="w-4 h-4 ml-2" /> Ø§ÛŒØ¬Ø§Ø¯ ÙˆÛŒÚ˜Ú¯ÛŒ</Button>
+            </form>
+
+            {/* Ù„ÛŒØ³Øª ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ Ùˆ Ú¯Ø²ÛŒÙ†Ù‡â€ŒÙ‡Ø§ */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {attributes.map((attr) => (
+                    <div key={attr.id} className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-4">
+
+                        {/* Ù‡Ø¯Ø± ÙˆÛŒÚ˜Ú¯ÛŒ Ùˆ Ø¯Ú©Ù…Ù‡ Ø­Ø°Ù Ú©Ù„ ÙˆÛŒÚ˜Ú¯ÛŒ */}
+                        <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                            <h3 className="font-black text-primary text-base">{attr.name}</h3>
+                            <form action={deleteAttribute}>
+                                <input type="hidden" name="id" value={attr.id} />
+                                <Button variant="ghost" size="sm" type="submit" className="text-destructive hover:bg-destructive/10 h-8 px-2">
+                                    <Trash2 className="w-4 h-4 ml-1" />
+                                    <span className="text-xs">Ø­Ø°Ù Ú©Ù„ ÙˆÛŒÚ˜Ú¯ÛŒ</span>
+                                </Button>
+                            </form>
+                        </div>
+
+                        {/* Ù„ÛŒØ³Øª Ù…Ù‚Ø§Ø¯ÛŒØ± Ø²ÛŒØ±Ù…Ø¬Ù…ÙˆØ¹Ù‡ Ø¨Ø§ Ù‚Ø§Ø¨Ù„ÛŒØª Ø­Ø°Ù Ù‡Ø±Ú©Ø¯Ø§Ù… */}
+                        <div className="flex flex-wrap gap-2">
+                            {attr.options.map((opt) => (
+                                <div key={opt.id} className="flex items-center gap-1 bg-secondary/10 text-secondary px-3 py-1.5 rounded-xl text-xs font-bold group">
+                                    <span>{opt.value}</span>
+                                    <form action={deleteOption} className="inline-flex items-center">
+                                        <input type="hidden" name="id" value={opt.id} />
+                                        <button type="submit" className="text-destructive/70 hover:text-destructive mr-1 transition-colors">
+                                            <Trash2 className="w-3 h-3" />
+                                        </button>
+                                    </form>
+                                </div>
+                            ))}
+                            {attr.options.length === 0 && (
+                                <p className="text-xs text-foreground/40 italic">Ù‡Ù†ÙˆØ² Ù…Ù‚Ø¯Ø§Ø±ÛŒ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† ÙˆÛŒÚ˜Ú¯ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</p>
+                            )}
+                        </div>
+
+                        {/* ÙØ±Ù… Ø§ÙØ²ÙˆØ¯Ù† Ù…Ù‚Ø¯Ø§Ø± Ø¬Ø¯ÛŒØ¯ Ø¨Ù‡ Ø§ÛŒÙ† ÙˆÛŒÚ˜Ú¯ÛŒ */}
+                        <form action={addOption} className="flex gap-2 pt-2 border-t border-border/30">
+                            <input type="hidden" name="attributeId" value={attr.id} />
+                            <Input name="value" placeholder="Ø§ÙØ²ÙˆØ¯Ù† Ù…Ù‚Ø¯Ø§Ø± Ø¬Ø¯ÛŒØ¯ (Ù…Ø«Ù„Ø§Ù‹: ØªÚ©â€ŒÙ†ÙØ±Ù‡)..." className="h-10 text-xs bg-background" required />
+                            <Button size="sm" type="submit" className="h-10 px-4">
+                                <Plus className="w-4 h-4" />
+                            </Button>
+                        </form>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\categories\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { Plus, Trash2, Tag, Edit2, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export default async function CategoriesPage() {
+    const categories = await db.category.findMany({ orderBy: { name: "asc" } });
+
+    // Ø§Ú©Ø´Ù† Ø§ÙØ²ÙˆØ¯Ù†
+    async function addCategory(formData: FormData) {
+        "use server";
+        const name = formData.get("name") as string;
+        const slug = name.replace(/\s+/g, '-').toLowerCase();
+        await db.category.create({ data: { name, slug } });
+        revalidatePath("/admin/categories");
+    }
+
+    // Ø§Ú©Ø´Ù† Ø­Ø°Ù
+    async function deleteCategory(formData: FormData) {
+        "use server";
+        const id = formData.get("id") as string;
+        await db.category.delete({ where: { id } });
+        revalidatePath("/admin/categories");
+    }
+
+    // Ø§Ú©Ø´Ù† ÙˆÛŒØ±Ø§ÛŒØ´
+    async function updateCategory(formData: FormData) {
+        "use server";
+        const id = formData.get("id") as string;
+        const name = formData.get("name") as string;
+        await db.category.update({ where: { id }, data: { name } });
+        revalidatePath("/admin/categories");
+    }
+
+    return (
+        <div className="space-y-8">
+            <h1 className="text-xl font-black text-foreground">Ù…Ø¯ÛŒØ±ÛŒØª Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒâ€ŒÙ‡Ø§</h1>
+
+            <form action={addCategory} className="bg-card p-6 rounded-2xl border border-border/50 flex gap-4">
+                <Input name="name" placeholder="Ù†Ø§Ù… Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø¬Ø¯ÛŒØ¯" required className="h-12" />
+                <Button type="submit" className="h-12 px-6"> <Plus className="w-4 h-4 ml-2" /> Ø§ÙØ²ÙˆØ¯Ù†</Button>
+            </form>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {categories.map((cat) => (
+                    <div key={cat.id} className="bg-card p-4 rounded-2xl border border-border/50 flex items-center justify-between group">
+
+                        {/* ÙØ±Ù… ÙˆÛŒØ±Ø§ÛŒØ´ */}
+                        <form action={updateCategory} className="flex items-center gap-2 flex-1">
+                            <input type="hidden" name="id" value={cat.id} />
+                            <input
+                                name="name"
+                                defaultValue={cat.name}
+                                className="bg-transparent font-bold text-sm outline-none border-b border-transparent focus:border-primary w-full"
+                            />
+                            <Button variant="ghost" size="sm" type="submit" className="text-accent">
+                                <Check className="w-4 h-4" />
+                            </Button>
+                        </form>
+
+                        {/* ÙØ±Ù… Ø­Ø°Ù */}
+                        <form action={deleteCategory}>
+                            <input type="hidden" name="id" value={cat.id} />
+                            <Button variant="ghost" size="sm" type="submit" className="text-destructive hover:bg-destructive/10">
+                                <Trash2 className="w-4 h-4" />
+                            </Button>
+                        </form>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\orders\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { ShoppingCart, Clock, CheckCircle2, Truck, PackageCheck, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export default async function AdminOrdersPage() {
+    // Ú¯Ø±ÙØªÙ† Ù„ÛŒØ³Øª ØªÙ…Ø§Ù… Ø³ÙØ§Ø±Ø´Ø§Øª Ø¨Ù‡ Ù‡Ù…Ø±Ø§Ù‡ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú©Ø§Ø±Ø¨Ø± Ùˆ Ø¢ÛŒØªÙ…â€ŒÙ‡Ø§ÛŒ Ø³ÙØ§Ø±Ø´
+    const orders = await db.order.findMany({
+        include: {
+            user: true,
+            items: {
+                include: {
+                    variant: {
+                        include: {
+                            product: { include: { images: true } },
+                            options: { include: { option: { include: { attribute: true } } } }
+                        }
+                    }
+                }
+            }
+        },
+        orderBy: { createdAt: "desc" }
+    });
+
+    // Ø³Ø±ÙˆØ± Ø§Ú©Ø´Ù† Ø¨Ø±Ø§ÛŒ ØªØºÛŒÛŒØ± ÙˆØ¶Ø¹ÛŒØª Ø³ÙØ§Ø±Ø´
+    async function updateOrderStatus(formData: FormData) {
+        "use server";
+        const orderId = formData.get("orderId") as string;
+        const status = formData.get("status") as any;
+
+        await db.order.update({
+            where: { id: orderId },
+            data: { status }
+        });
+
+        revalidatePath("/admin/orders");
+    }
+
+    // ØªØ§Ø¨Ø¹ Ú©Ù…Ú©ÛŒ Ø¨Ø±Ø§ÛŒ Ø±Ù†Ú¯ Ùˆ Ø¢ÛŒÚ©ÙˆÙ† ÙˆØ¶Ø¹ÛŒØªâ€ŒÙ‡Ø§
+    const statusBadge = (status: string) => {
+        switch (status) {
+            case "PENDING":
+                return <span className="bg-yellow-500/10 text-yellow-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit"><Clock className="w-3 h-3" /> Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± Ù¾Ø±Ø¯Ø§Ø®Øª</span>;
+            case "PAID":
+                return <span className="bg-blue-500/10 text-blue-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit"><CheckCircle2 className="w-3 h-3" /> Ù¾Ø±Ø¯Ø§Ø®Øª Ø´Ø¯Ù‡</span>;
+            case "PROCESSING":
+                return <span className="bg-purple-500/10 text-purple-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit"><PackageCheck className="w-3 h-3" /> Ø¯Ø± Ø­Ø§Ù„ Ù¾Ø±Ø¯Ø§Ø²Ø´</span>;
+            case "SHIPPED":
+                return <span className="bg-orange-500/10 text-orange-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit"><Truck className="w-3 h-3" /> Ø§Ø±Ø³Ø§Ù„ Ø´Ø¯Ù‡</span>;
+            case "DELIVERED":
+                return <span className="bg-green-500/10 text-green-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit"><CheckCircle2 className="w-3 h-3" /> ØªØ­ÙˆÛŒÙ„ Ø¯Ø§Ø¯Ù‡ Ø´Ø¯Ù‡</span>;
+            case "CANCELLED":
+                return <span className="bg-red-500/10 text-red-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit"><XCircle className="w-3 h-3" /> Ù„ØºÙˆ Ø´Ø¯Ù‡</span>;
+            default:
+                return null;
+        }
+    };
+
+    return (
+        <div className="space-y-8 max-w-5xl mx-auto px-4 sm:px-6 py-6">
+            <div>
+                <h1 className="text-2xl font-black text-foreground">Ù…Ø¯ÛŒØ±ÛŒØª Ø³ÙØ§Ø±Ø´Ø§Øª ÙØ±ÙˆØ´Ú¯Ø§Ù‡</h1>
+                <p className="text-xs text-foreground/50 mt-1">Ø¨Ø±Ø±Ø³ÛŒ ÙˆØ¶Ø¹ÛŒØª Ù¾Ø±Ø¯Ø§Ø®ØªØŒ Ù…Ø±Ø³ÙˆÙ„Ø§Øª Ùˆ Ù…Ø¯ÛŒØ±ÛŒØª Ø³ÙØ§Ø±Ø´Ø§Øª Ú©Ø§Ø±Ø¨Ø±Ø§Ù†</p>
+            </div>
+
+            <div className="space-y-4">
+                {orders.map((order) => (
+                    <div key={order.id} className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-4">
+
+                        {/* Ù‡Ø¯Ø± Ø³ÙØ§Ø±Ø´ (Ø´Ù…Ø§Ø±Ù‡ Ø³ÙØ§Ø±Ø´ØŒ ØªØ§Ø±ÛŒØ®ØŒ ÙˆØ¶Ø¹ÛŒØª) */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-border/50">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <span className="font-black text-sm text-foreground">Ø³ÙØ§Ø±Ø´ #{order.orderNumber}</span>
+                                    {statusBadge(order.status)}
+                                </div>
+                                <p className="text-xs text-foreground/50">
+                                    Ù…Ø´ØªØ±ÛŒ: <strong className="text-foreground">{order.user.name || order.user.phoneNumber}</strong> |
+                                    Ù…Ø¨Ù„Øº Ú©Ù„: <strong className="text-primary">{order.totalAmount.toLocaleString("fa-IR")} ØªÙˆÙ…Ø§Ù†</strong>
+                                </p>
+                            </div>
+
+                            {/* ÙØ±Ù… ØªØºÛŒÛŒØ± Ø³Ø±ÛŒØ¹ ÙˆØ¶Ø¹ÛŒØª */}
+                            <form action={updateOrderStatus} className="flex items-center gap-2">
+                                <input type="hidden" name="orderId" value={order.id} />
+                                <select
+                                    name="status"
+                                    defaultValue={order.status}
+                                    className="bg-background border border-border/50 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-primary"
+                                >
+                                    <option value="PENDING">Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± Ù¾Ø±Ø¯Ø§Ø®Øª</option>
+                                    <option value="PAID">Ù¾Ø±Ø¯Ø§Ø®Øª Ø´Ø¯Ù‡</option>
+                                    <option value="PROCESSING">Ø¯Ø± Ø­Ø§Ù„ Ù¾Ø±Ø¯Ø§Ø²Ø´</option>
+                                    <option value="SHIPPED">Ø§Ø±Ø³Ø§Ù„ Ø´Ø¯Ù‡</option>
+                                    <option value="DELIVERED">ØªØ­ÙˆÛŒÙ„ Ø¯Ø§Ø¯Ù‡ Ø´Ø¯Ù‡</option>
+                                    <option value="CANCELLED">Ù„ØºÙˆ Ø´Ø¯Ù‡</option>
+                                </select>
+                                <Button type="submit" size="sm" className="rounded-xl h-9 text-xs font-bold">
+                                    Ø¨Ø±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ
+                                </Button>
+                            </form>
+                        </div>
+
+                        {/* Ø¢Ø¯Ø±Ø³ Ø§Ø±Ø³Ø§Ù„ */}
+                        <div className="text-xs text-foreground/70 bg-background p-3 rounded-2xl border border-border/30">
+                            <strong>Ø¢Ø¯Ø±Ø³ ØªØ­ÙˆÛŒÙ„:</strong> {order.shippingAddress || "Ø¢Ø¯Ø±Ø³ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª"}
+                        </div>
+
+                        {/* Ù„ÛŒØ³Øª Ø§Ù‚Ù„Ø§Ù… Ø³ÙØ§Ø±Ø´ Ø¯Ø§Ø¯Ù‡ Ø´Ø¯Ù‡ */}
+                        <div className="space-y-2 pt-2">
+                            <p className="text-xs font-bold text-foreground/60">Ù…Ø­ØµÙˆÙ„Ø§Øª Ø§ÛŒÙ† Ø³ÙØ§Ø±Ø´:</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {order.items.map((item) => {
+                                    const img = item.variant.product.images[0]?.url || "/images/matin-logo.png";
+                                    return (
+                                        <div key={item.id} className="flex items-center gap-3 bg-background p-3 rounded-2xl border border-border/50">
+                                            <div className="w-12 h-12 rounded-xl bg-secondary/10 overflow-hidden shrink-0 border border-border/50">
+                                                <img src={img} alt={item.variant.product.name} className="w-full h-full object-cover" />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <h4 className="font-bold text-xs text-foreground truncate">{item.variant.product.name}</h4>
+                                                <div className="flex items-center gap-2 text-[10px] text-foreground/60 mt-0.5">
+                                                    {item.variant.options.map(vo => (
+                                                        <span key={vo.optionId} className="bg-primary/5 text-primary px-1.5 py-0.5 rounded">
+                                                            {vo.option.attribute.name}: {vo.option.value}
+                                                        </span>
+                                                    ))}
+                                                    <span>ØªØ¹Ø¯Ø§Ø¯: {item.quantity}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                    </div>
+                ))}
+
+                {orders.length === 0 && (
+                    <div className="bg-card p-12 rounded-3xl border border-dashed border-border/80 text-center space-y-3">
+                        <ShoppingCart className="w-12 h-12 text-foreground/20 mx-auto" />
+                        <p className="text-sm font-bold text-foreground/60">Ù‡Ù†ÙˆØ² Ù‡ÛŒÚ† Ø³ÙØ§Ø±Ø´ÛŒ Ø¯Ø± Ø³ÛŒØ³ØªÙ… Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\products\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import Link from "next/link";
+import { Plus, Package, Trash2, Edit, Layers } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { revalidatePath } from "next/cache";
+
+export default async function ProductsAdminPage() {
+    const products = await db.product.findMany({
+        include: {
+            category: true,
+            images: true,
+            variants: true
+        },
+        orderBy: { createdAt: "desc" }
+    });
+
+    async function deleteProduct(formData: FormData) {
+        "use server";
+        const id = formData.get("id") as string;
+        await db.product.delete({ where: { id } });
+        revalidatePath("/admin/products");
+    }
+
+    return (
+        <div className="space-y-8">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-xl font-black text-foreground">Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ø­ØµÙˆÙ„Ø§Øª</h1>
+                    <p className="text-xs text-foreground/50 mt-1">Ø§ÙØ²ÙˆØ¯Ù†ØŒ ÙˆÛŒØ±Ø§ÛŒØ´ Ùˆ Ú©Ù†ØªØ±Ù„ Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ù…Ø­ØµÙˆÙ„Ø§Øª ÙØ±ÙˆØ´Ú¯Ø§Ù‡</p>
+                </div>
+                <Link href="/admin/products/new">
+                    <Button className="h-12 px-6 rounded-2xl">
+                        <Plus className="w-4 h-4 ml-2" /> Ø§ÙØ²ÙˆØ¯Ù† Ù…Ø­ØµÙˆÙ„ Ø¬Ø¯ÛŒØ¯
+                    </Button>
+                </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4">
+                {products.map((product) => {
+                    const mainImage = product.images[0]?.url || "/images/matin-logo.png";
+                    return (
+                        <div key={product.id} className="bg-card p-4 rounded-3xl border border-border/50 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-secondary/10 shrink-0 border border-border/50">
+                                    <img src={mainImage} alt={product.name} className="w-full h-full object-cover" />
+                                </div>
+                                <div className="space-y-1">
+                                    <h3 className="font-black text-foreground text-base">{product.name}</h3>
+                                    <div className="flex items-center gap-2 text-xs text-foreground/60">
+                                        <span className="bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">
+                                            {product.category.name}
+                                        </span>
+                                        <span>Ù‚ÛŒÙ…Øª Ù¾Ø§ÛŒÙ‡: {product.basePrice.toLocaleString("fa-IR")} ØªÙˆÙ…Ø§Ù†</span>
+                                        <span>ØªØ¹Ø¯Ø§Ø¯ ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§: {product.variants.length} Ø¹Ø¯Ø¯</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 border-t md:border-none border-border/50 pt-3 md:pt-0 justify-end">
+                                {/* Ø¯Ú©Ù…Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§ */}
+                                <Link href={`/admin/products/${product.id}/variants`}>
+                                    <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 text-xs font-bold">
+                                        <Layers className="w-4 h-4 ml-1 text-primary" /> ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§
+                                    </Button>
+                                </Link>
+
+                                {/* Ø¯Ú©Ù…Ù‡ ÙˆÛŒØ±Ø§ÛŒØ´ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ù¾Ø§ÛŒÙ‡ */}
+                                <Link href={`/admin/products/${product.id}/edit`}>
+                                    <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 text-xs font-bold">
+                                        <Edit className="w-4 h-4 ml-1 text-secondary" /> ÙˆÛŒØ±Ø§ÛŒØ´
+                                    </Button>
+                                </Link>
+
+                                {/* Ø¯Ú©Ù…Ù‡ Ø­Ø°Ù */}
+                                <form action={deleteProduct}>
+                                    <input type="hidden" name="id" value={product.id} />
+                                    <Button variant="ghost" size="sm" type="submit" className="text-destructive hover:bg-destructive/10 rounded-xl h-10 px-3">
+                                        <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                </form>
+                            </div>
+                        </div>
+                    );
+                })}
+
+                {products.length === 0 && (
+                    <div className="bg-card p-12 rounded-3xl border border-dashed border-border/80 text-center space-y-3">
+                        <Package className="w-12 h-12 text-foreground/20 mx-auto" />
+                        <p className="text-sm font-bold text-foreground/60">Ù‡Ù†ÙˆØ² Ù‡ÛŒÚ† Ù…Ø­ØµÙˆÙ„ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</p>
+                        <Link href="/admin/products/new">
+                            <Button variant="outline" size="sm" className="mt-2">Ø§ÙˆÙ„ÛŒÙ† Ù…Ø­ØµÙˆÙ„ Ø±Ø§ Ø¨Ø³Ø§Ø²ÛŒØ¯</Button>
+                        </Link>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\products\new\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Package, Upload, DollarSign, Layers, FileText, Percent } from "lucide-react";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import { headers } from "next/headers";
+
+export default async function NewProductPage() {
+    // Ú¯Ø±ÙØªÙ† Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒâ€ŒÙ‡Ø§ Ø¨Ø±Ø§ÛŒ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø± Ø¯Ø±Ø§Ù¾â€ŒØ¯Ø§ÙˆÙ†
+    const categories = await db.category.findMany({
+        orderBy: { name: "asc" }
+    });
+
+
+    // ... (Ø¯Ø±ÙˆÙ† ØªØ§Ø¨Ø¹ NewProductPage)
+    const attributes = await db.attribute.findMany({ include: { options: true } });
+
+    // ... (Ø¯Ø± Ø¯Ø§Ø®Ù„ JSX ÙØ±Ù…ØŒ Ù‚Ø¨Ù„ Ø§Ø² Ø¯Ú©Ù…Ù‡ Ø«Ø¨Øª Ø§Ø¶Ø§ÙÙ‡ Ú©Ù†)
+    <div className="space-y-4 pt-4 border-t border-border/50">
+        <label className="text-xs font-bold text-foreground/70">ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ÛŒ Ù…Ø­ØµÙˆÙ„ (ØªÛŒÚ© Ø¨Ø²Ù†ÛŒØ¯)</label>
+        <div className="grid grid-cols-2 gap-4">
+            {attributes.map((attr) => (
+                <div key={attr.id} className="bg-background p-4 rounded-xl border border-border/50">
+                    <p className="text-xs font-bold mb-2 text-primary">{attr.name}</p>
+                    {attr.options.map((opt) => (
+                        <label key={opt.id} className="flex items-center gap-2 text-xs py-1 cursor-pointer">
+                            <input type="checkbox" name="options" value={opt.id} className="accent-primary" />
+                            {opt.value}
+                        </label>
+                    ))}
+                </div>
+            ))}
+        </div>
+    </div>
+
+    // Ø³Ø±ÙˆØ± Ø§Ú©Ø´Ù† Ø¨Ø±Ø§ÛŒ Ø«Ø¨Øª Ù…Ø­ØµÙˆÙ„ Ø¬Ø¯ÛŒØ¯
+    async function createProduct(formData: FormData) {
+        "use server";
+
+        const name = formData.get("name") as string;
+        const description = formData.get("description") as string;
+        const basePrice = parseInt(formData.get("basePrice") as string) || 0;
+        const stock = parseInt(formData.get("stock") as string) || 0;
+        const categoryId = formData.get("categoryId") as string;
+
+        // ðŸ”¥ Ø§ÛŒÙ† Ø®Ø· Ø¯Ù‚ÛŒÙ‚Ø§Ù‹ Ø¨Ø§ÛŒØ¯ Ø§ÛŒÙ†Ø¬Ø§ Ø¨Ø§Ø´Ø¯ (Ø¯Ø§Ø®Ù„ ØªØ§Ø¨Ø¹)
+        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
+
+        const imageFile = formData.get("image") as File;
+        const slug = name.replace(/\s+/g, '-').toLowerCase() + "-" + Math.floor(Math.random() * 1000);
+        let imageUrl = "/images/matin-logo.png";
+
+        if (imageFile && imageFile.size > 0) {
+            const uploadFormData = new FormData();
+            uploadFormData.append("file", imageFile);
+
+            const host = process.env.NEXTAUTH_URL || "http://localhost:3000";
+            const headersList = await headers();
+            const cookieList = headersList.get("cookie") || "";
+
+            const res = await fetch(`${host}/api/upload`, {
+                method: "POST",
+                body: uploadFormData,
+                headers: { Cookie: cookieList },
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                imageUrl = data.url;
+            }
+        }
+
+        const newProduct = await db.product.create({
+            data: {
+                name,
+                slug,
+                description,
+                basePrice,
+                stock,
+                categoryId,
+                discountPercent, // ðŸ”¥ Ø§ÛŒÙ†Ø¬Ø§ Ù‡Ù… Ø¨Ù‡ Ø¯ÛŒØªØ§Ø¨ÛŒØ³ Ù¾Ø§Ø³ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯
+                images: {
+                    create: { url: imageUrl, isMain: true }
+                }
+            }
+        });
+
+        revalidatePath("/admin/products");
+        redirect(`/admin/products/${newProduct.id}/variants`);
+    }
+
+    return (
+        <div className="max-w-3xl mx-auto space-y-8">
+            <div>
+                <h1 className="text-2xl font-black text-foreground">Ø§ÙØ²ÙˆØ¯Ù† Ù…Ø­ØµÙˆÙ„ Ø¬Ø¯ÛŒØ¯</h1>
+                <p className="text-xs text-foreground/50 mt-1">Ù…Ø´Ø®ØµØ§ØªØŒ Ù‚ÛŒÙ…Øª Ùˆ ØªØµÙˆÛŒØ± Ù…Ø­ØµÙˆÙ„ Ø¬Ø¯ÛŒØ¯ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯</p>
+            </div>
+
+            <form action={createProduct} className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
+
+                {/* Ù†Ø§Ù… Ù…Ø­ØµÙˆÙ„ */}
+                <div className="space-y-2">
+                    <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                        <Package className="w-4 h-4 text-primary" /> Ù†Ø§Ù… Ù…Ø­ØµÙˆÙ„
+                    </label>
+                    <Input name="name" placeholder="Ù…Ø«Ù„Ø§Ù‹: Ø±ÙˆØªØ®ØªÛŒ Ø¯Ùˆ Ù†ÙØ±Ù‡ Ø·Ø±Ø­ Ú©Ù„Ø§Ø³ÛŒÚ©" required className="h-12 bg-background" />
+                </div>
+
+                {/* Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ùˆ Ù‚ÛŒÙ…Øª */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                            <Layers className="w-4 h-4 text-primary" /> Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ
+                        </label>
+                        <select name="categoryId" required className="w-full h-12 rounded-2xl bg-background border border-border/50 px-4 text-sm font-medium outline-none focus:border-primary">
+                            <option value="">Ø§Ù†ØªØ®Ø§Ø¨ Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ...</option>
+                            {categories.map((cat) => (
+                                <option key={cat.id} value={cat.id}>{cat.name}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                            <DollarSign className="w-4 h-4 text-primary" /> Ù‚ÛŒÙ…Øª Ù¾Ø§ÛŒÙ‡ (ØªÙˆÙ…Ø§Ù†)
+                        </label>
+                        <Input name="basePrice" type="number" placeholder="Ù…Ø«Ù„Ø§Ù‹: 1250000" required className="h-12 bg-background dir-ltr text-right" />
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                            <Percent className="w-4 h-4 text-primary" /> Ø¯Ø±ØµØ¯ ØªØ®ÙÛŒÙ (Û° ØªØ§ Û±Û°Û°)
+                        </label>
+                        {/* Ø§ÛŒÙ†Ø¬Ø§ Ú†ÙˆÙ† Ù…Ø­ØµÙˆÙ„ Ø¬Ø¯ÛŒØ¯ Ø§Ø³ØªØŒ ÙÙ‚Ø· Ø¹Ø¯Ø¯ 0 Ø±Ø§ Ø¨Ù‡ Ø¹Ù†ÙˆØ§Ù† Ù¾ÛŒØ´â€ŒÙØ±Ø¶ Ù…ÛŒâ€ŒÚ¯Ø°Ø§Ø±ÛŒÙ… */}
+                        <Input name="discountPercent" type="number" min="0" max="100" defaultValue={0} required className="h-12 bg-background dir-ltr text-right" />
+                    </div>
+                </div>
+
+                {/* Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø§Ù†Ø¨Ø§Ø± */}
+                <div className="space-y-2">
+                    <label className="text-xs font-bold text-foreground/70">Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø§ÙˆÙ„ÛŒÙ‡ Ø§Ù†Ø¨Ø§Ø± (Ø¹Ø¯Ø¯)</label>
+                    <Input name="stock" type="number" defaultValue="10" required className="h-12 bg-background dir-ltr text-right" />
+                </div>
+
+                {/* ØªÙˆØ¶ÛŒØ­Ø§Øª Ù…Ø­ØµÙˆÙ„ */}
+                <div className="space-y-2">
+                    <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-primary" /> ØªÙˆØ¶ÛŒØ­Ø§Øª Ú©Ø§Ù…Ù„ Ù…Ø­ØµÙˆÙ„
+                    </label>
+                    <RichTextEditor
+                        name="description"
+                        defaultValue=""
+                    />
+                </div>
+
+                {/* Ø¢Ù¾Ù„ÙˆØ¯ Ø¹Ú©Ø³ */}
+                <div className="space-y-2">
+                    <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
+                        <Upload className="w-4 h-4 text-primary" /> ØªØµÙˆÛŒØ± Ø§ØµÙ„ÛŒ Ù…Ø­ØµÙˆÙ„
+                    </label>
+                    <Input name="image" type="file" accept="image/*" className="h-14 file:mt-2 file:bg-primary/10 file:text-primary file:border-0 file:rounded-xl file:px-4 file:py-1 text-xs bg-background cursor-pointer" />
+                </div>
+
+                {/* Ø¯Ú©Ù…Ù‡ Ø«Ø¨Øª */}
+                <div className="pt-4 border-t border-border/50 flex justify-end">
+                    <Button type="submit" className="h-12 px-8 rounded-2xl font-bold">
+                        Ø«Ø¨Øª Ùˆ Ø°Ø®ÛŒØ±Ù‡ Ù…Ø­ØµÙˆÙ„
+                    </Button>
+                </div>
+
+            </form>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\products\[id]\edit\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Package, DollarSign, Layers, FileText, ArrowRight, Image as ImageIcon, Trash2, Upload, Percent } from "lucide-react";
+import Link from "next/link";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import { headers } from "next/headers";
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function EditProductPage({ params }: Props) {
+    const resolvedParams = await params;
+    const productId = resolvedParams.id;
+
+    const product = await db.product.findUnique({
+        where: { id: productId },
+        include: { images: true }
+    });
+
+    if (!product) redirect("/admin/products");
+
+    const categories = await db.category.findMany({ orderBy: { name: "asc" } });
+
+    // Ø§Ú©Ø´Ù† ÙˆÛŒØ±Ø§ÛŒØ´ Ù…Ø´Ø®ØµØ§Øª Ù¾Ø§ÛŒÙ‡
+    async function updateProduct(formData: FormData) {
+        "use server";
+        const name = formData.get("name") as string;
+        const description = formData.get("description") as string;
+        const basePrice = parseInt(formData.get("basePrice") as string) || 0;
+        const stock = parseInt(formData.get("stock") as string) || 0;
+        const categoryId = formData.get("categoryId") as string;
+
+        // ðŸ”¥ Ø¯Ø±ÛŒØ§ÙØª Ø¯Ø±ØµØ¯ ØªØ®ÙÛŒÙ Ø§Ø² ÙØ±Ù…
+        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
+
+        await db.product.update({
+            where: { id: productId },
+            data: {
+                name,
+                description,
+                basePrice,
+                stock,
+                categoryId,
+                discountPercent // ðŸ”¥ Ø§Ø±Ø³Ø§Ù„ Ø¨Ù‡ Ø¯ÛŒØªØ§Ø¨ÛŒØ³
+            }
+        });
+        revalidatePath(`/admin/products/${productId}/edit`);
+    }
+
+    // Ø§Ú©Ø´Ù† Ø­Ø°Ù Ø¹Ú©Ø³
+    async function deleteImage(formData: FormData) {
+        "use server";
+        const imageId = formData.get("imageId") as string;
+        await db.productImage.delete({ where: { id: imageId } });
+        revalidatePath(`/admin/products/${productId}/edit`);
+    }
+
+    // Ø§Ú©Ø´Ù† Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ú©Ø³ Ø¬Ø¯ÛŒØ¯
+    async function addImage(formData: FormData) {
+        "use server";
+        const imageFile = formData.get("image") as File;
+        if (imageFile && imageFile.size > 0) {
+            const uploadFormData = new FormData();
+            uploadFormData.append("file", imageFile);
+
+            const host = process.env.NEXTAUTH_URL || "http://localhost:3000";
+            const headersList = await headers();
+            const cookieList = headersList.get("cookie") || "";
+
+            const res = await fetch(`${host}/api/upload`, {
+                method: "POST",
+                body: uploadFormData,
+                headers: {
+                    Cookie: cookieList,
+                },
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                const safeUrl = data.url.includes("C:\\") ? data.url.split("public")[1].replace(/\\/g, "/") : data.url;
+
+                await db.productImage.create({
+                    data: { url: safeUrl, isMain: product!.images.length === 0, productId }
+                });
+                revalidatePath(`/admin/products/${productId}/edit`);
+            }
+        }
+    }
+
+    return (
+        <div className="max-w-4xl mx-auto space-y-8 px-4 sm:px-6 py-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-black text-foreground">ÙˆÛŒØ±Ø§ÛŒØ´ Ù…Ø­ØµÙˆÙ„ Ùˆ ØªØµØ§ÙˆÛŒØ±</h1>
+                </div>
+                <Link href="/admin/products">
+                    <Button variant="outline" size="sm" className="rounded-xl gap-2"><ArrowRight className="w-4 h-4" /> Ø¨Ø§Ø²Ú¯Ø´Øª</Button>
+                </Link>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Ø³ØªÙˆÙ† Ø±Ø§Ø³Øª: ÙˆÛŒØ±Ø§ÛŒØ´ Ù…Ø´Ø®ØµØ§Øª */}
+                <form action={updateProduct} className="lg:col-span-2 bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
+                    <h2 className="font-black text-lg border-b pb-2">Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ù¾Ø§ÛŒÙ‡</h2>
+                    <Input name="name" defaultValue={product.name} required className="h-12" placeholder="Ù†Ø§Ù… Ù…Ø­ØµÙˆÙ„" />
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <select name="categoryId" defaultValue={product.categoryId} required className="w-full h-12 rounded-2xl bg-background border border-border/50 px-4 text-sm font-medium outline-none focus:border-primary">
+                            {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                        </select>
+                        <Input name="basePrice" type="number" defaultValue={product.basePrice} required className="h-12 dir-ltr text-right" placeholder="Ù‚ÛŒÙ…Øª Ù¾Ø§ÛŒÙ‡" />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <Input name="stock" type="number" defaultValue={product.stock} required className="h-12 dir-ltr text-right" placeholder="Ù…ÙˆØ¬ÙˆØ¯ÛŒ" />
+
+                        {/* ðŸ”¥ Ø¨Ø§Ú©Ø³ ØªØ®ÙÛŒÙ Ø¨Ø§ Ø¯Ù‚Øª Ø¯Ø§Ø®Ù„ ØªÚ¯ ÙØ±Ù… Ù‚Ø±Ø§Ø± Ú¯Ø±ÙØª */}
+                        <div className="relative">
+                            <Percent className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
+                            <Input
+                                name="discountPercent"
+                                type="number"
+                                min="0"
+                                max="100"
+                                defaultValue={product.discountPercent || 0}
+                                className="h-12 bg-background dir-ltr text-right pl-3 pr-9"
+                                placeholder="Ø¯Ø±ØµØ¯ ØªØ®ÙÛŒÙ"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="w-full rounded-2xl bg-background border border-border/50 p-4 text-sm outline-none focus:border-primary resize-none">
+                        <RichTextEditor
+                            name="description"
+                            defaultValue={product.description || ""}
+                        />
+                    </div>
+
+                    <div className="pt-4 border-t flex flex-col-reverse sm:flex-row items-center justify-between gap-4">
+                        <Link href={`/admin/products/${product.id}/variants`} className="w-full sm:w-auto">
+                            <Button type="button" variant="secondary" className="w-full sm:w-auto rounded-2xl h-12 px-8 text-xs font-bold">
+                                Ù…Ø¯ÛŒØ±ÛŒØª ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§
+                            </Button>
+                        </Link>
+                        <Button type="submit" className="w-full sm:w-auto h-12 px-8 rounded-2xl font-bold shadow-lg shadow-primary/20">
+                            Ø°Ø®ÛŒØ±Ù‡ Ù…Ø´Ø®ØµØ§Øª
+                        </Button>
+                    </div>
+                </form>
+
+                {/* Ø³ØªÙˆÙ† Ú†Ù¾: Ú¯Ø§Ù„Ø±ÛŒ ØªØµØ§ÙˆÛŒØ± */}
+                <div className="space-y-6">
+                    <div className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-4">
+                        <div className="flex items-center gap-2 border-b pb-2">
+                            <ImageIcon className="w-5 h-5 text-primary" />
+                            <h2 className="font-black text-lg">Ú¯Ø§Ù„Ø±ÛŒ ØªØµØ§ÙˆÛŒØ±</h2>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            {product.images.map((img) => (
+                                <div key={img.id} className="relative group rounded-xl overflow-hidden border border-border/50 aspect-square bg-secondary/10">
+                                    <img src={img.url} alt="product" className="w-full h-full object-cover" />
+                                    <form action={deleteImage} className="absolute inset-0 bg-black/30 sm:bg-black/50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                        <input type="hidden" name="imageId" value={img.id} />
+                                        <button type="submit" className="bg-destructive text-white p-2.5 rounded-full hover:scale-110 transition-transform shadow-lg">
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </form>
+                                </div>
+                            ))}
+                        </div>
+
+                        <form action={addImage} className="pt-4 border-t space-y-3">
+                            <Input name="image" type="file" accept="image/*" required className="text-xs file:bg-primary/10 file:text-primary file:rounded-lg file:border-0 file:px-3 file:py-1" />
+                            <Button type="submit" variant="outline" className="w-full h-10 rounded-xl text-xs font-bold">
+                                <Upload className="w-4 h-4 ml-2" /> Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ú©Ø³ Ø¬Ø¯ÛŒØ¯
+                            </Button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+
+========================================
+FILE: C:\Users\HOME\.claude\sites\kalaye-khab-matin\src\app\admin\products\[id]\variants\page.tsx
+========================================
+
+import { db } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Trash2, Layers, Plus } from "lucide-react";
+import Link from "next/link";
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function ManageVariantsPage({ params }: Props) {
+    const resolvedParams = await params;
+    const productId = resolvedParams.id;
+
+    // Û±. Ø¯Ø±ÛŒØ§ÙØª Ù…Ø­ØµÙˆÙ„ Ùˆ ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§ÛŒ ÙØ¹Ù„ÛŒ
+    const product = await db.product.findUnique({
+        where: { id: productId },
+        include: {
+            variants: {
+                include: {
+                    options: {
+                        include: {
+                            option: { include: { attribute: true } }
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Û². Ø¯Ø±ÛŒØ§ÙØª ØªÙ…Ø§Ù… ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ Ùˆ Ú¯Ø²ÛŒÙ†Ù‡â€ŒÙ‡Ø§ÛŒØ´Ø§Ù† Ø¨Ù‡ ØµÙˆØ±Øª Ú¯Ø±ÙˆÙ‡â€ŒØ¨Ù†Ø¯ÛŒ Ø´Ø¯Ù‡ (Ø¨Ø±Ø§ÛŒ Ø¯Ø±Ø§Ù¾â€ŒØ¯Ø§ÙˆÙ†â€ŒÙ‡Ø§)
+    const attributes = await db.attribute.findMany({
+        include: { options: true }
+    });
+
+    // Ø§Ú©Ø´Ù† Ø§ÙØ²ÙˆØ¯Ù† ÙˆØ§Ø±ÛŒØ§Ù†Øª (Ù‡Ù…Ø§Ù‡Ù†Ú¯ Ø´Ø¯Ù‡ Ø¨Ø§ Ø¯Ø±Ø§Ù¾â€ŒØ¯Ø§ÙˆÙ†â€ŒÙ‡Ø§)
+    async function addVariant(formData: FormData) {
+        "use server";
+        const price = parseInt(formData.get("price") as string);
+        const stockCount = parseInt(formData.get("stockCount") as string);
+
+        // Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø¯Ø§ÛŒÙ†Ø§Ù…ÛŒÚ©Ù Ø´Ù†Ø§Ø³Ù‡â€ŒÙ‡Ø§ÛŒ Ø§Ù†ØªØ®Ø§Ø¨ Ø´Ø¯Ù‡ Ø§Ø² Ø¯Ø±Ø§Ù¾â€ŒØ¯Ø§ÙˆÙ†â€ŒÙ‡Ø§
+        const optionIds: string[] = [];
+        for (const [key, value] of formData.entries()) {
+            if (key.startsWith("attribute_") && value) {
+                optionIds.push(value as string);
+            }
+        }
+
+        if (optionIds.length === 0) {
+            // Ø§Ú¯Ø± Ù‡ÛŒÚ† ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒØ§ÛŒ Ø§Ù†ØªØ®Ø§Ø¨ Ù†Ø´Ø¯Ù‡ Ø¨ÙˆØ¯ØŒ Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒÙ… Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ú©Ù†ÛŒÙ… (Ø§Ø®ØªÛŒØ§Ø±ÛŒ)
+            // Ø§Ù…Ø§ Ø¨Ø±Ø§ÛŒ Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ù¾ÛŒÚ†ÛŒØ¯Ú¯ÛŒ ÙØ¹Ù„Ø§ Ø§Ø¯Ø§Ù…Ù‡ Ù…ÛŒâ€ŒØ¯Ù‡ÛŒÙ…
+        }
+        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
+
+        await db.variant.create({
+            data: {
+                productId,
+                price,
+                stockCount,
+                discountPercent,
+                sku: `SKU-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
+                options: {
+                    create: optionIds.map(oId => ({ optionId: oId }))
+                }
+            }
+        });
+        revalidatePath(`/admin/products/${productId}/variants`);
+    }
+
+    // Ø§Ú©Ø´Ù† Ø¬Ø¯ÛŒØ¯: Ø­Ø°Ù ÙˆØ§Ø±ÛŒØ§Ù†Øª
+    async function deleteVariant(formData: FormData) {
+        "use server";
+        const variantId = formData.get("variantId") as string;
+        await db.variant.delete({ where: { id: variantId } });
+        revalidatePath(`/admin/products/${productId}/variants`);
+    }
+
+    return (
+        <div className="space-y-8 max-w-5xl mx-auto px-4 sm:px-6 py-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-black text-foreground">Ù…Ø¯ÛŒØ±ÛŒØª ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§</h1>
+                    <p className="text-xs text-foreground/50 mt-1">Ù…Ø­ØµÙˆÙ„: {product?.name}</p>
+                </div>
+                <Link href={`/admin/products/${productId}/edit`}>
+                    <Button variant="outline" size="sm" className="rounded-xl">Ø¨Ø§Ø²Ú¯Ø´Øª Ø¨Ù‡ Ù…Ø´Ø®ØµØ§Øª</Button>
+                </Link>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                {/* Ø¨Ø®Ø´ Ø±Ø§Ø³Øª: ÙØ±Ù… Ø§ÙØ²ÙˆØ¯Ù† ÙˆØ§Ø±ÛŒØ§Ù†Øª (Ø¯Ø§ÛŒÙ†Ø§Ù…ÛŒÚ© Ùˆ Ø¯Ø±Ø§Ù¾â€ŒØ¯Ø§ÙˆÙ†) */}
+                <form action={addVariant} className="lg:col-span-1 bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-6 h-fit lg:sticky lg:top-6">
+                    <div className="flex items-center gap-2 border-b border-border/50 pb-3">
+                        <Plus className="w-5 h-5 text-primary" />
+                        <h2 className="font-bold text-sm text-foreground">Ø§ÙØ²ÙˆØ¯Ù† ØªÙ†ÙˆØ¹ Ø¬Ø¯ÛŒØ¯</h2>
+                    </div>
+
+                    <div className="space-y-4">
+                        <p className="text-[10px] text-foreground/50">ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ÛŒ Ù…ÙˆØ±Ø¯ Ù†Ø¸Ø± Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† ØªÙ†ÙˆØ¹ Ø±Ø§ Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯ (Ù…ÙˆØ§Ø±Ø¯ ØºÛŒØ±Ù…Ø±ØªØ¨Ø· Ø±Ø§ Ø®Ø§Ù„ÛŒ Ø¨Ú¯Ø°Ø§Ø±ÛŒØ¯):</p>
+
+                        {/* ØªÙˆÙ„ÛŒØ¯ Ø®ÙˆØ¯Ú©Ø§Ø± Ø¯Ø±Ø§Ù¾â€ŒØ¯Ø§ÙˆÙ† Ø¨Ø±Ø§ÛŒ Ù‡Ø± ÙˆÛŒÚ˜Ú¯ÛŒ (Ø±Ù†Ú¯ØŒ Ø³Ø§ÛŒØ²ØŒ Ø¬Ù†Ø³ Ùˆ...) */}
+                        {attributes.map((attr) => (
+                            <div key={attr.id} className="space-y-1.5">
+                                <label className="text-xs font-bold text-foreground/70">{attr.name}</label>
+                                <select
+                                    name={`attribute_${attr.id}`}
+                                    className="w-full h-11 rounded-xl bg-background border border-border/50 px-3 text-xs outline-none focus:border-primary"
+                                >
+                                    <option value="">-- Ø¨Ø¯ÙˆÙ† {attr.name} --</option>
+                                    {attr.options.map(opt => (
+                                        <option key={opt.id} value={opt.id}>{opt.value}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t border-border/50">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-foreground/70">Ù‚ÛŒÙ…Øª Ø§ÛŒÙ† ØªÙ†ÙˆØ¹ (ØªÙˆÙ…Ø§Ù†)</label>
+                            <Input name="price" type="number" required defaultValue={product?.basePrice} className="h-11 bg-background dir-ltr text-right" />
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-foreground/70">Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø§Ù†Ø¨Ø§Ø± (Ø¹Ø¯Ø¯)</label>
+                            <Input name="stockCount" type="number" required defaultValue={product?.stock} className="h-11 bg-background dir-ltr text-right" />
+                        </div>
+                        <div className="space-y-1.5 pt-2">
+                            <label className="text-xs font-bold text-foreground/70 text-red-500">Ø¯Ø±ØµØ¯ ØªØ®ÙÛŒÙ Ø§Ø®ØªØµØ§ØµÛŒ (Ø§Ø®ØªÛŒØ§Ø±ÛŒ)</label>
+                            <Input name="discountPercent" type="number" min="0" max="100" defaultValue="0" className="h-11 bg-background dir-ltr text-right border-red-500/30 focus:border-red-500" placeholder="Ù…Ø«Ù„Ø§Ù‹: 15" />
+                            <p className="text-[9px] text-foreground/40">Ø§Ú¯Ø± ØµÙØ± Ø¨Ø§Ø´Ø¯ØŒ ØªØ®ÙÛŒÙÙ Ú©Ù„ Ù…Ø­ØµÙˆÙ„ Ø±ÙˆÛŒ Ø§ÛŒÙ† ØªÙ†ÙˆØ¹ Ø§Ø¹Ù…Ø§Ù„ Ù…ÛŒâ€ŒØ´ÙˆØ¯.</p>
+                        </div>
+                    </div>
+
+                    <Button type="submit" className="w-full h-11 rounded-xl font-bold">Ø°Ø®ÛŒØ±Ù‡ ÙˆØ§Ø±ÛŒØ§Ù†Øª</Button>
+                </form>
+
+                {/* Ø¨Ø®Ø´ Ú†Ù¾: Ù„ÛŒØ³Øª ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§ÛŒ Ø«Ø¨Øª Ø´Ø¯Ù‡ */}
+                <div className="lg:col-span-2 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-border/50 pb-3 px-2">
+                        <Layers className="w-5 h-5 text-secondary" />
+                        <h2 className="font-bold text-sm text-foreground">ÙˆØ§Ø±ÛŒØ§Ù†Øªâ€ŒÙ‡Ø§ÛŒ Ù…ÙˆØ¬ÙˆØ¯ ({product?.variants.length})</h2>
+                    </div>
+
+                    <div className="grid gap-3">
+                        {product?.variants.map((v) => (
+                            <div key={v.id} className="bg-background p-4 rounded-2xl border border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-primary/30 transition-colors">
+
+                                <div className="space-y-2 flex-1">
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {v.options.length === 0 && <span className="text-xs text-foreground/40 italic">Ø¨Ø¯ÙˆÙ† ÙˆÛŒÚ˜Ú¯ÛŒ Ø®Ø§Øµ</span>}
+                                        {v.options.map((vo) => (
+                                            <span key={vo.optionId} className="bg-primary/10 text-primary text-[10px] font-bold px-2.5 py-1 rounded-lg border border-primary/20">
+                                                {vo.option.attribute.name}: {vo.option.value}
+                                            </span>
+                                        ))}
+                                    </div>
+                                    <div className="text-xs font-bold text-foreground/70 flex items-center gap-4">
+                                        <span>Ù…ÙˆØ¬ÙˆØ¯ÛŒ: <strong className="text-foreground">{v.stockCount}</strong></span>
+                                        <span className="flex items-center gap-2">
+                                            Ù‚ÛŒÙ…Øª: <strong className="text-primary">{v.price.toLocaleString("fa-IR")} ØªÙˆÙ…Ø§Ù†</strong>
+                                            {v.discountPercent > 0 && (
+                                                <span className="bg-red-500/10 text-red-500 text-[10px] px-1.5 py-0.5 rounded-md border border-red-500/20">
+                                                    {v.discountPercent}Ùª Ø§Ø®ØªØµØ§ØµÛŒ
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
+                                    <div className="text-[10px] text-foreground/40 font-mono">
+                                        Ú©Ø¯: {v.sku}
+                                    </div>
+                                </div>
+
+                                {/* Ø¯Ú©Ù…Ù‡ Ø­Ø°Ù ÙˆØ§Ø±ÛŒØ§Ù†Øª */}
+                                <form action={deleteVariant} className="shrink-0 flex justify-end">
+                                    <input type="hidden" name="variantId" value={v.id} />
+                                    <Button
+                                        type="submit"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-9 w-9 p-0 text-destructive hover:bg-destructive hover:text-white rounded-xl transition-colors"
+                                        title="Ø­Ø°Ù Ø§ÛŒÙ† ÙˆØ§Ø±ÛŒØ§Ù†Øª"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                </form>
+
+                            </div>
+                        ))}
+
+                        {product?.variants.length === 0 && (
+                            <div className="p-8 text-center bg-background rounded-2xl border border-dashed border-border/80">
+                                <p className="text-xs font-bold text-foreground/50">Ù‡Ù†ÙˆØ² Ù‡ÛŒÚ† ÙˆØ§Ø±ÛŒØ§Ù†ØªÛŒ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù…Ø­ØµÙˆÙ„ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    );
+}
