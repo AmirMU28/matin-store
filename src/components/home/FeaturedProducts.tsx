@@ -85,10 +85,10 @@ export default async function FeaturedProducts() {
                         {product.name}
                     </h3>
 
-                    {/* 🔥 مخفی کردن توضیحات در موبایل برای خلوت شدن فضا */}
-                    <p className="hidden md:block text-foreground/50 text-xs line-clamp-2 leading-relaxed mb-4 flex-1">
-                        {product.description || "توضیحات تکمیلی به زودی اضافه می‌شود..."}
-                    </p>
+                    <div
+                        className="text-sm text-foreground/60 mt-4 leading-relaxed whitespace-pre-wrap prose max-w-none line-clamp-3"
+                        dangerouslySetInnerHTML={{ __html: product.description || "" }}
+                    />
 
                     <div className="mt-auto pt-2 md:pt-4 border-t border-border/40 flex flex-col md:flex-row md:items-center justify-between gap-2">
                         <div className="flex flex-col">
