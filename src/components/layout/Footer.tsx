@@ -96,21 +96,20 @@ export default function Footer() {
                                 />
                             </a>
                         </div>
-                    </div>
-                    <a
-                        referrerPolicy="origin"
-                        target="_blank"
-                        href="https://trustseal.enamad.ir/?id=7399656&Code=egnrkrmhLezb808snJL85DLlzm4UZDLm"
-                        rel="noreferrer"
-                    >
-                        <img
+                        <a
                             referrerPolicy="origin"
-                            src="https://trustseal.enamad.ir/logo.aspx?id=7399656&Code=egnrkrmhLezb808snJL85DLlzm4UZDLm"
-                            alt="نماد اعتماد الکترونیکی"
-                            style={{ cursor: 'pointer' }}
-                            id="egnrkrmhLezb808snJL85DLlzm4UZDLm"
-                        />
-                    </a>
+                            target="_blank"
+                            href="https://trustseal.enamad.ir/?id=7399656&Code=egnrkrmhLezb808snJL85DLlzm4UZDLm"
+                            rel="noreferrer"
+                        >
+                            <img
+                                src="/images/enamad.png"
+                                alt="نماد اعتماد الکترونیکی"
+                                style={{ cursor: 'pointer', width: '100px', height: 'auto' }}
+                            />
+                        </a>
+                    </div>
+
                 </div>
 
                 {/* خط پایین و کپی‌رایت */}
