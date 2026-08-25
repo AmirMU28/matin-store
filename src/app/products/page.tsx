@@ -45,6 +45,7 @@ export default async function ProductsPage({ searchParams }: Props) {
         // 🔥 جایگزین تابع قدیمی شد تا صفحه‌بندی مستقیماً توسط دیتابیس هندل شود
         totalCount = await db.product.count();
         products = await db.product.findMany({
+            where: { isArchived: false },
             include: { images: true },
             orderBy: { createdAt: "desc" },
             take: LIMIT,
@@ -173,8 +174,8 @@ export default async function ProductsPage({ searchParams }: Props) {
                                     key={page}
                                     href={`/products?${searchQuery ? `search=${searchQuery}&` : ""}page=${page}`}
                                     className={`w-10 h-10 flex items-center justify-center rounded-xl text-sm font-bold transition-all ${isActive
-                                            ? "bg-primary text-white shadow-md shadow-primary/30"
-                                            : "bg-card border border-border/50 hover:border-primary/50 text-foreground/70"
+                                        ? "bg-primary text-white shadow-md shadow-primary/30"
+                                        : "bg-card border border-border/50 hover:border-primary/50 text-foreground/70"
                                         }`}
                                 >
                                     {page}

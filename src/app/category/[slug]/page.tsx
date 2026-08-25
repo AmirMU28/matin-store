@@ -25,6 +25,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     const decodedSlug = decodeURIComponent(slug);
     const category = await db.category.findFirst({
         where: {
+            isArchived: false,
             OR: [
                 { slug: decodedSlug }, { name: decodedSlug },
                 { slug: decodedSlug.replace(/-/g, ' ') }, { slug: decodedSlug.replace(/\s+/g, '-') },
