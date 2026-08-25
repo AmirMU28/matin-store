@@ -2,9 +2,9 @@
 
 // فعلاً روی true می‌گذاریم تا به درگاه تستی وصل شویم. 
 // موقع لانچ اصلی فقط کافیست این را false کنی!
-const IS_SANDBOX = true;
+const IS_SANDBOX = false;
 
-const ZARINPAL_MERCHANT_ID = process.env.ZARINPAL_MERCHANT_ID || "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"; // ۳۶ کاراکتر تستی
+const ZARINPAL_MERCHANT_ID = process.env.ZARINPAL_MERCHANT_ID; // ۳۶ کاراکتر تستی
 
 const urls = {
     request: IS_SANDBOX
