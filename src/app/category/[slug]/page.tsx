@@ -23,15 +23,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params;
     const decodedSlug = decodeURIComponent(slug);
+
     const category = await db.category.findFirst({
         where: {
-            isArchived: false,
             OR: [
                 { slug: decodedSlug }, { name: decodedSlug },
                 { slug: decodedSlug.replace(/-/g, ' ') }, { slug: decodedSlug.replace(/\s+/g, '-') },
             ]
         },
-        include: { products: { include: { images: true } } },
+        include: {
+            products: {
+                where: { isArchived: false }, // 🔥 سپر دفاعی: محصولات بایگانی شده در این دسته لود نمی‌شوند
+                include: { images: true }
+            }
+        },
     });
 
     if (!category) notFound();
@@ -60,7 +65,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                     </Link>
                 </div>
             ) : (
-                // 🔥 گرید دو ستونه برای موبایل و چهار ستونه برای دسکتاپ
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
                     {category.products.map((product) => {
                         const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
@@ -85,7 +89,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                                     />
                                 </div>
                                 <h2 className="font-bold text-xs md:text-base text-foreground mb-1 line-clamp-2 md:line-clamp-1">{product.name}</h2>
-                                {/* کدهای HTML دیتابیس به صورت امن رندر می‌شوند */}
                                 <div
                                     className="text-sm text-foreground/60 mt-4 leading-relaxed whitespace-pre-wrap prose max-w-none line-clamp-3"
                                     dangerouslySetInnerHTML={{ __html: product.description || "" }}
