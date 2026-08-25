@@ -56,10 +56,8 @@ export default function Footer() {
 
                     {/* ستون چهارم: شبکه‌های اجتماعی و خبرنامه */}
                     <div className="space-y-3">
-                        <h3 className="font-bold text-foreground text-base">ما را دنبال کنید</h3>
-                        <p className="text-xs text-foreground/60 leading-relaxed">
-                            برای اطلاع از تخفیف‌های جدید، ما را در شبکه‌های اجتماعی دنبال کنید.
-                        </p>
+                        <h3 className="font-bold text-foreground text-base"> برای اطلاع از تخفیف‌های جدید، ما را در شبکه‌های اجتماعی دنبال کنید.</h3>
+
                         <div className="flex items-center gap-3">
                             {/* اینستاگرام */}
                             <a

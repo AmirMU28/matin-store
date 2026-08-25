@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Trash2, Layers, Plus } from "lucide-react";
+import { Trash2, Layers, Plus, Save } from "lucide-react";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -29,35 +29,29 @@ export default async function ManageVariantsPage({ params }: Props) {
         }
     });
 
-    // ۲. دریافت تمام ویژگی‌ها و گزینه‌هایشان به صورت گروه‌بندی شده (برای دراپ‌داون‌ها)
+    // ۲. دریافت تمام ویژگی‌ها
     const attributes = await db.attribute.findMany({
         include: { options: true }
     });
 
-    // اکشن افزودن واریانت (هماهنگ شده با دراپ‌داون‌ها)
+    // اکشن اول: افزودن واریانت
     async function addVariant(formData: FormData) {
         "use server";
-        // 🔥 لایه امنیتی نفوذناپذیر (همین ۴ خط)
         const session = await getServerSession(authOptions);
         if (!session?.user || session.user.role !== "ADMIN") {
             throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
         }
+
         const price = parseInt(formData.get("price") as string);
         const stockCount = parseInt(formData.get("stockCount") as string);
+        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
 
-        // استخراج داینامیکِ شناسه‌های انتخاب شده از دراپ‌داون‌ها
         const optionIds: string[] = [];
         for (const [key, value] of formData.entries()) {
             if (key.startsWith("attribute_") && value) {
                 optionIds.push(value as string);
             }
         }
-
-        if (optionIds.length === 0) {
-            // اگر هیچ ویژگی‌ای انتخاب نشده بود، می‌توانیم جلوگیری کنیم (اختیاری)
-            // اما برای جلوگیری از پیچیدگی فعلا ادامه می‌دهیم
-        }
-        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
 
         await db.variant.create({
             data: {
@@ -74,15 +68,38 @@ export default async function ManageVariantsPage({ params }: Props) {
         revalidatePath(`/admin/products/${productId}/variants`);
     }
 
-    // اکشن جدید: حذف واریانت
-    async function deleteVariant(formData: FormData) {
+    // 🔥 اکشن جدید: ویرایش واریانت (موجودی، قیمت و تخفیف)
+    async function updateVariant(formData: FormData) {
         "use server";
-        // 🔥 لایه امنیتی نفوذناپذیر (همین ۴ خط)
         const session = await getServerSession(authOptions);
         if (!session?.user || session.user.role !== "ADMIN") {
-            throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
+            throw new Error("دسترسی غیرمجاز!");
+        }
+
+        const variantId = formData.get("variantId") as string;
+        const price = parseInt(formData.get("price") as string);
+        const stockCount = parseInt(formData.get("stockCount") as string);
+        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
+
+        await db.variant.update({
+            where: { id: variantId },
+            data: { price, stockCount, discountPercent }
+        });
+
+        revalidatePath(`/admin/products/${productId}/variants`);
+    }
+
+    // اکشن سوم: حذف واریانت
+    async function deleteVariant(formData: FormData) {
+        "use server";
+        const session = await getServerSession(authOptions);
+        if (!session?.user || session.user.role !== "ADMIN") {
+            throw new Error("دسترسی غیرمجاز!");
         }
         const variantId = formData.get("variantId") as string;
+
+        // نکته امنیتی: اگر این واریانت در فاکتوری باشد، دیتابیس ارور P2003 می‌دهد. 
+        // در صورت نیاز منطقِ پیدا کردن OrderItem را که قبلاً یاد گرفتیم اینجا هم اضافه کن.
         await db.variant.delete({ where: { id: variantId } });
         revalidatePath(`/admin/products/${productId}/variants`);
     }
@@ -101,7 +118,7 @@ export default async function ManageVariantsPage({ params }: Props) {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                {/* بخش راست: فرم افزودن واریانت (داینامیک و دراپ‌داون) */}
+                {/* فرم افزودن */}
                 <form action={addVariant} className="lg:col-span-1 bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-6 h-fit lg:sticky lg:top-6">
                     <div className="flex items-center gap-2 border-b border-border/50 pb-3">
                         <Plus className="w-5 h-5 text-primary" />
@@ -109,9 +126,6 @@ export default async function ManageVariantsPage({ params }: Props) {
                     </div>
 
                     <div className="space-y-4">
-                        <p className="text-[10px] text-foreground/50">ویژگی‌های مورد نظر برای این تنوع را انتخاب کنید (موارد غیرمرتبط را خالی بگذارید):</p>
-
-                        {/* تولید خودکار دراپ‌داون برای هر ویژگی (رنگ، سایز، جنس و...) */}
                         {attributes.map((attr) => (
                             <div key={attr.id} className="space-y-1.5">
                                 <label className="text-xs font-bold text-foreground/70">{attr.name}</label>
@@ -130,24 +144,23 @@ export default async function ManageVariantsPage({ params }: Props) {
 
                     <div className="space-y-4 pt-4 border-t border-border/50">
                         <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-foreground/70">قیمت این تنوع (تومان)</label>
+                            <label className="text-xs font-bold text-foreground/70">قیمت (تومان)</label>
                             <Input name="price" type="number" required defaultValue={product?.basePrice} className="h-11 bg-background dir-ltr text-right" />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-foreground/70">موجودی انبار (عدد)</label>
+                            <label className="text-xs font-bold text-foreground/70">موجودی انبار</label>
                             <Input name="stockCount" type="number" required defaultValue={product?.stock} className="h-11 bg-background dir-ltr text-right" />
                         </div>
                         <div className="space-y-1.5 pt-2">
-                            <label className="text-xs font-bold text-foreground/70 text-red-500">درصد تخفیف اختصاصی (اختیاری)</label>
-                            <Input name="discountPercent" type="number" min="0" max="100" defaultValue="0" className="h-11 bg-background dir-ltr text-right border-red-500/30 focus:border-red-500" placeholder="مثلاً: 15" />
-                            <p className="text-[9px] text-foreground/40">اگر صفر باشد، تخفیفِ کل محصول روی این تنوع اعمال می‌شود.</p>
+                            <label className="text-xs font-bold text-foreground/70 text-red-500">درصد تخفیف</label>
+                            <Input name="discountPercent" type="number" min="0" max="100" defaultValue="0" className="h-11 bg-background dir-ltr text-right border-red-500/30" />
                         </div>
                     </div>
 
                     <Button type="submit" className="w-full h-11 rounded-xl font-bold">ذخیره واریانت</Button>
                 </form>
 
-                {/* بخش چپ: لیست واریانت‌های ثبت شده */}
+                {/* لیست و فرم‌های ویرایش سریع */}
                 <div className="lg:col-span-2 space-y-4">
                     <div className="flex items-center gap-2 border-b border-border/50 pb-3 px-2">
                         <Layers className="w-5 h-5 text-secondary" />
@@ -156,9 +169,10 @@ export default async function ManageVariantsPage({ params }: Props) {
 
                     <div className="grid gap-3">
                         {product?.variants.map((v) => (
-                            <div key={v.id} className="bg-background p-4 rounded-2xl border border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-primary/30 transition-colors">
+                            <div key={v.id} className="bg-background p-4 rounded-2xl border border-border/50 flex flex-col gap-4 hover:border-primary/30 transition-colors">
 
-                                <div className="space-y-2 flex-1">
+                                {/* اطلاعات پایه (ویژگی‌ها و کد) */}
+                                <div className="flex justify-between items-start">
                                     <div className="flex flex-wrap gap-1.5">
                                         {v.options.length === 0 && <span className="text-xs text-foreground/40 italic">بدون ویژگی خاص</span>}
                                         {v.options.map((vo) => (
@@ -167,36 +181,54 @@ export default async function ManageVariantsPage({ params }: Props) {
                                             </span>
                                         ))}
                                     </div>
-                                    <div className="text-xs font-bold text-foreground/70 flex items-center gap-4">
-                                        <span>موجودی: <strong className="text-foreground">{v.stockCount}</strong></span>
-                                        <span className="flex items-center gap-2">
-                                            قیمت: <strong className="text-primary">{v.price.toLocaleString("fa-IR")} تومان</strong>
-                                            {v.discountPercent > 0 && (
-                                                <span className="bg-red-500/10 text-red-500 text-[10px] px-1.5 py-0.5 rounded-md border border-red-500/20">
-                                                    {v.discountPercent}٪ اختصاصی
-                                                </span>
-                                            )}
-                                        </span>
-                                    </div>
-                                    <div className="text-[10px] text-foreground/40 font-mono">
-                                        کد: {v.sku}
+                                    <div className="text-[10px] text-foreground/40 font-mono bg-secondary/10 px-2 py-1 rounded-md">
+                                        {v.sku}
                                     </div>
                                 </div>
 
-                                {/* دکمه حذف واریانت */}
-                                <form action={deleteVariant} className="shrink-0 flex justify-end">
-                                    <input type="hidden" name="variantId" value={v.id} />
-                                    <Button
-                                        type="submit"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-9 w-9 p-0 text-destructive hover:bg-destructive hover:text-white rounded-xl transition-colors"
-                                        title="حذف این واریانت"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                    </Button>
-                                </form>
+                                {/* فرم ویرایش و حذف در یک ردیف */}
+                                <div className="flex items-end justify-between gap-4 mt-2">
 
+                                    {/* فرم ویرایش */}
+                                    <form action={updateVariant} className="flex-1 flex flex-wrap items-end gap-3">
+                                        <input type="hidden" name="variantId" value={v.id} />
+
+                                        <div className="space-y-1 flex-1 min-w-[120px]">
+                                            <label className="text-[10px] font-bold text-foreground/60">قیمت (تومان)</label>
+                                            <Input name="price" type="number" defaultValue={v.price} className="h-9 text-xs dir-ltr text-right" required />
+                                        </div>
+
+                                        <div className="space-y-1 w-20">
+                                            <label className="text-[10px] font-bold text-foreground/60">موجودی</label>
+                                            <Input name="stockCount" type="number" defaultValue={v.stockCount} className="h-9 text-xs dir-ltr text-center font-bold" required />
+                                        </div>
+
+                                        <div className="space-y-1 w-16">
+                                            <label className="text-[10px] font-bold text-red-500/80">تخفیف %</label>
+                                            <Input name="discountPercent" type="number" defaultValue={v.discountPercent} min="0" max="100" className="h-9 text-xs dir-ltr text-center text-red-500 font-bold border-red-500/30" />
+                                        </div>
+
+                                        <Button type="submit" size="sm" variant="secondary" className="h-9 rounded-xl px-3 gap-1 hover:bg-primary hover:text-white">
+                                            <Save className="w-3.5 h-3.5" />
+                                            <span className="text-xs">ثبت</span>
+                                        </Button>
+                                    </form>
+
+                                    {/* فرم حذف */}
+                                    <form action={deleteVariant} className="shrink-0">
+                                        <input type="hidden" name="variantId" value={v.id} />
+                                        <Button
+                                            type="submit"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-9 w-9 p-0 text-destructive hover:bg-destructive hover:text-white rounded-xl transition-colors"
+                                            title="حذف این واریانت"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </Button>
+                                    </form>
+
+                                </div>
                             </div>
                         ))}
 

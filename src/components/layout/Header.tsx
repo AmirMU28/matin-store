@@ -104,14 +104,14 @@ export default function Header() {
                                 </SheetTrigger>
                                 <SheetContent side="right" className="w-[300px] sm:w-[350px] p-6 overflow-y-auto">
                                     <div className="flex flex-col gap-8 mt-8">
-                                        <Link href="/" className="text-2xl font-black text-primary tracking-tighter mb-4">
-                                            متین
+                                        <Link href="/" className="text-3xl font-black text-primary tracking-tighter mb-4">
+                                            کالای خواب متین
                                         </Link>
                                         <nav className="flex flex-col gap-4">
                                             <Link href="/" className="flex items-center gap-3 text-foreground/80 hover:text-primary font-medium">
                                                 <Home className="w-5 h-5" /> صفحه اصلی
                                             </Link>
-                                            <Link href="/dashboard" className="flex items-center gap-3 text-primary hover:text-primary/80 font-bold bg-primary/5 p-2 rounded-lg">
+                                            <Link href="/dashboard" className="flex items-center gap-3 text-foreground/80 hover:text-primary/80 font-bold bg-primary/5 p-2 rounded-lg">
                                                 <LayoutDashboard className="w-5 h-5" /> داشبورد کاربری
                                             </Link>
                                             <Link href="/products" className="flex items-center gap-3 text-foreground/80 hover:text-primary font-medium">
@@ -152,7 +152,7 @@ export default function Header() {
                         </div>
 
                         <Link href="/" className="flex items-center gap-2">
-                            <span className="text-3xl font-black text-primary tracking-tighter">متین</span>
+                            <span className="text-lg font-black text-primary tracking-tighter">کالای خواب متین</span>
                         </Link>
                     </div>
 

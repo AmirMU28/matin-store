@@ -18,15 +18,51 @@ export default async function ProductsAdminPage() {
 
     async function deleteProduct(formData: FormData) {
         "use server";
-        // 🔥 لایه امنیتی نفوذناپذیر (همین ۴ خط)
+
+        // 🔥 ۱. لایه امنیتی نفوذناپذیر (کد عالیِ خودت)
         const session = await getServerSession(authOptions);
         if (!session?.user || session.user.role !== "ADMIN") {
             throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
         }
 
         const id = formData.get("id") as string;
-        await db.product.delete({ where: { id } });
-        revalidatePath("/admin/products");
+        if (!id) return;
+
+        try {
+            // ۲. پیدا کردن تمام تنوع‌های محصول
+            const variants = await db.variant.findMany({
+                where: { productId: id }
+            });
+            const variantIds = variants.map(v => v.id);
+
+            // ۳. بررسی گارد امنیتی دیتابیس: آیا محصول در فاکتوری ثبت شده؟
+            if (variantIds.length > 0) {
+                const existingOrder = await db.orderItem.findFirst({
+                    where: { variantId: { in: variantIds } }
+                });
+
+                if (existingOrder) {
+                    // اگر در فاکتوری بود، ارور پرتاب می‌کنیم تا دیتابیس کرش نکند
+                    throw new Error("این محصول در سفارشات مشتریان وجود دارد و قابل حذف فیزیکی نیست!");
+                }
+
+                // ۴. اگر در فاکتوری نبود، اول تنوع‌هایش را پاک می‌کنیم
+                await db.variant.deleteMany({
+                    where: { productId: id }
+                });
+            }
+
+            // ۵. در نهایت خود محصول حذف می‌شود
+            await db.product.delete({
+                where: { id }
+            });
+
+            revalidatePath("/admin/products");
+
+        } catch (error) {
+            console.error("خطای حذف محصول:", error);
+            throw error;
+        }
     }
 
     return (
