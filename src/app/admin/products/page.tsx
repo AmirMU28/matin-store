@@ -8,6 +8,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export default async function ProductsAdminPage() {
     const products = await db.product.findMany({
+        where: { isArchived: false },
         include: {
             category: true,
             images: true,
@@ -27,6 +28,12 @@ export default async function ProductsAdminPage() {
         const id = formData.get("id") as string;
         if (!id) return;
 
+        // 🔥 سپر دفاعی جدید: اول چک کن محصول اصلاً در دیتابیس هست یا نه!
+        const existingProduct = await db.product.findUnique({ where: { id } });
+        if (!existingProduct) {
+            console.warn("محصول قبلاً حذف شده یا وجود ندارد.");
+            return; // بدون ارور دادن از تابع خارج می‌شویم
+        }
         try {
             const variants = await db.variant.findMany({
                 where: { productId: id }
