@@ -30,7 +30,10 @@ export default async function FeaturedProducts() {
     if (topOrderItems.length > 0) {
         const variantIds = topOrderItems.map(item => item.variantId);
         const variants = await db.variant.findMany({
-            where: { id: { in: variantIds } },
+            where: {
+                id: { in: variantIds },
+                product: { isArchived: false }
+            },
             include: { product: { include: { images: true } } }
         });
 
