@@ -15,7 +15,7 @@ export default async function ManageVariantsPage({ params }: Props) {
 
     // ۱. دریافت محصول و واریانت‌های فعلی
     const product = await db.product.findUnique({
-        where: { id: productId },
+        where: { id: productId, isArchived: false },
         include: {
             variants: {
                 include: {

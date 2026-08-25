@@ -19,7 +19,6 @@ export default async function ProductsAdminPage() {
     async function deleteProduct(formData: FormData) {
         "use server";
 
-        // 🔥 ۱. لایه امنیتی نفوذناپذیر (کد عالیِ خودت)
         const session = await getServerSession(authOptions);
         if (!session?.user || session.user.role !== "ADMIN") {
             throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
@@ -29,33 +28,34 @@ export default async function ProductsAdminPage() {
         if (!id) return;
 
         try {
-            // ۲. پیدا کردن تمام تنوع‌های محصول
             const variants = await db.variant.findMany({
                 where: { productId: id }
             });
             const variantIds = variants.map(v => v.id);
 
-            // ۳. بررسی گارد امنیتی دیتابیس: آیا محصول در فاکتوری ثبت شده؟
+            let hasOrders = false;
+
+            // بررسی می‌کنیم آیا در فاکتوری ثبت شده یا نه
             if (variantIds.length > 0) {
                 const existingOrder = await db.orderItem.findFirst({
                     where: { variantId: { in: variantIds } }
                 });
-
-                if (existingOrder) {
-                    // اگر در فاکتوری بود، ارور پرتاب می‌کنیم تا دیتابیس کرش نکند
-                    throw new Error("این محصول در سفارشات مشتریان وجود دارد و قابل حذف فیزیکی نیست!");
-                }
-
-                // ۴. اگر در فاکتوری نبود، اول تنوع‌هایش را پاک می‌کنیم
-                await db.variant.deleteMany({
-                    where: { productId: id }
-                });
+                if (existingOrder) hasOrders = true;
             }
 
-            // ۵. در نهایت خود محصول حذف می‌شود
-            await db.product.delete({
-                where: { id }
-            });
+            if (hasOrders) {
+                // 🔥 حالت اول (Soft Delete): محصول فروخته شده، پس فقط بایگانی می‌شود
+                await db.product.update({
+                    where: { id, isArchived: false },
+                    data: { isArchived: true }
+                });
+            } else {
+                // 🔥 حالت دوم (Hard Delete): محصول تاحالا فروخته نشده، پس کلاً نابودش می‌کنیم
+                if (variantIds.length > 0) {
+                    await db.variant.deleteMany({ where: { productId: id } });
+                }
+                await db.product.delete({ where: { id } });
+            }
 
             revalidatePath("/admin/products");
 
@@ -64,7 +64,6 @@ export default async function ProductsAdminPage() {
             throw error;
         }
     }
-
     return (
         <div className="space-y-8">
             <div className="flex items-center justify-between">

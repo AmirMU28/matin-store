@@ -6,7 +6,7 @@ import { ArrowLeft, Sparkles, Flame, PackageX, Percent } from "lucide-react";
 
 export default async function FeaturedProducts() {
     const discountedProducts = await db.product.findMany({
-        where: { discountPercent: { gt: 0 } },
+        where: { discountPercent: { gt: 0 }, isArchived: false },
         orderBy: { discountPercent: "desc" },
         take: 4,
         include: { images: true }

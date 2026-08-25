@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const decodedSlug = decodeURIComponent(resolvedParams.slug);
 
     const product = await db.product.findUnique({
-        where: { slug: decodedSlug },
+        where: { slug: decodedSlug, isArchived: false },
         include: { images: true }
     });
 
@@ -65,7 +65,7 @@ export default async function ProductDetailPage({ params }: Props) {
     const decodedSlug = decodeURIComponent(resolvedParams.slug);
 
     const product = await db.product.findUnique({
-        where: { slug: decodedSlug },
+        where: { slug: decodedSlug, isArchived: false },
         include: {
             images: true,
             variants: {

@@ -13,7 +13,7 @@ export const getAllProducts = async () => {
 
 export const getProductById = async (id: string) => {
     return await db.product.findUnique({
-        where: { id },
+        where: { id, isArchived: false },
         include: { images: true }
     });
 };

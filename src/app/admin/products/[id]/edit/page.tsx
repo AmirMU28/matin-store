@@ -17,7 +17,7 @@ export default async function EditProductPage({ params }: Props) {
     const productId = resolvedParams.id;
 
     const product = await db.product.findUnique({
-        where: { id: productId },
+        where: { id: productId, isArchived: false, },
         include: { images: true }
     });
 
