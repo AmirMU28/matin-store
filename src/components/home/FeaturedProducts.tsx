@@ -21,7 +21,7 @@ export default async function FeaturedProducts() {
 
     const topOrderItems = await db.orderItem.groupBy({
         by: ['variantId'],
-        _sum: { quantity: true, isArchived: false },
+        _sum: { quantity: true },
         orderBy: { _sum: { quantity: 'desc' } },
         take: 8,
     });
@@ -44,6 +44,7 @@ export default async function FeaturedProducts() {
 
     if (bestSellers.length === 0) {
         bestSellers = await db.product.findMany({
+            where: { isArchived: false },
             take: 4,
             include: { images: true }
         });
