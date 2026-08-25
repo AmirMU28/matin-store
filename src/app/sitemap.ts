@@ -19,22 +19,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
     }));
 
-    // 🔥 ۲. استخراج تمام دسته‌بندی‌ها (ایده طلایی تو)
+    // 🔥 ۲. استخراج تمام دسته‌بندی‌ها (بدون updatedAt چون در دیتابیس نیست)
     const categories = await db.category.findMany({
         select: {
             slug: true,
-            updatedAt: true,
+            // updatedAt را از اینجا حذف کردیم تا ارور تایپ‌اسکریپت برطرف شود
         },
     });
 
     const categoryUrls = categories.map((category) => ({
-        // دقت کن: اگر آدرس دسته‌بندی‌هایت در فرانت‌اند فرق دارد (مثلا /categories است)، اینجا تغییرش بده
         url: `${baseUrl}/category/${category.slug}`,
-        lastModified: category.updatedAt,
+        lastModified: new Date(), // به جای تاریخِ دیتابیس، تاریخِ روز را به گوگل می‌دهیم
         changeFrequency: "weekly" as const,
-        priority: 0.9, // اولویت دسته‌بندی‌ها (0.9) از خود محصولات (0.8) بالاتر است!
+        priority: 0.9,
     }));
-
     // ۳. مسیرهای ثابت و اصلی سایت (با اولویت‌بندی دقیق)
     const staticRoutes = [
         { url: "", priority: 1.0 },           // صفحه اصلی (بالاترین اهمیت)
