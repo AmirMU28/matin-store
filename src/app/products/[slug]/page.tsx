@@ -2,16 +2,17 @@ import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 import ImageGallery from "@/components/storefront/ImageGallery";
 import VariantSelector from "@/components/storefront/VariantSelector";
-import { Metadata } from "next"; // ایمپورت ضروری برای سئو
+import { Metadata } from "next";
 
 type Props = {
     params: Promise<{ slug: string }>;
 };
 
-// 🔥 قلب تپنده‌ی کش (ISR): آپدیت دیتابیس هر ۱ ساعت ۱ بار
 export const revalidate = 3600;
 
-// 🔥 جادوی سئو: این تابع قبل از لود صفحه، تگ‌های متا را برای گوگل و تلگرام می‌سازد
+// تابع کمکی برای پاک کردن تگ‌های HTML از توضیحات
+const stripHtml = (html: string) => html.replace(/<[^>]*>?/gm, '');
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const resolvedParams = await params;
     const decodedSlug = decodeURIComponent(resolvedParams.slug);
@@ -25,19 +26,36 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
 
-    // ساخت اتوماتیک متادیتا از نام و توضیحات خود محصول
+    // ۱. پاکسازی HTML از متن برای سئوی تمیز
+    const cleanDescription = product.description ? stripHtml(product.description) : "";
+
     const seoTitle = `${product.name} | فروشگاه متین`;
-    const seoDesc = product.description
-        ? product.description.substring(0, 150) + "..."
-        : `خرید ${product.name} با بهترین قیمت از فروشگاه متین`;
+    const seoDesc = cleanDescription
+        ? cleanDescription.substring(0, 150) + "..."
+        : `خرید ${product.name} با بهترین قیمت و کیفیت از فروشگاه متین`;
 
     return {
         title: seoTitle,
         description: seoDesc,
+        // ۲. تگ Canonical برای جلوگیری از محتوای تکراری
+        alternates: {
+            canonical: `https://kalayekhabmatin1.ir/products/${product.slug}`,
+        },
         openGraph: {
             title: seoTitle,
             description: seoDesc,
-            images: [mainImage],
+            url: `https://kalayekhabmatin1.ir/products/${product.slug}`,
+            siteName: 'کالای خواب متین',
+            images: [
+                {
+                    url: mainImage,
+                    width: 800,
+                    height: 600,
+                    alt: product.name,
+                }
+            ],
+            locale: 'fa_IR',
+            type: 'website',
         },
     };
 }
@@ -68,20 +86,46 @@ export default async function ProductDetailPage({ params }: Props) {
         notFound();
     }
 
+    // ۳. جادوی JSON-LD (Schema Markup) برای ریچ اسنیپتِ گوگل
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": product.name,
+        "image": product.images.map(img => img.url),
+        "description": product.description ? stripHtml(product.description) : `خرید ${product.name}`,
+        "sku": product.variants?.[0]?.sku || product.id,
+        "offers": {
+            "@type": "Offer",
+            "url": `https://kalayekhabmatin1.ir/products/${product.slug}`,
+            "priceCurrency": "IRT", // تومان ایران
+            "price": product.basePrice,
+            "availability": product.stock > 0
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+            "seller": {
+                "@type": "Organization",
+                "name": "کالای خواب متین"
+            }
+        }
+    };
+
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
 
-                {/* بخش راست: گالری تصاویر */}
+            {/* تزریق کدهای مخفی JSON-LD به هدرِ این صفحه */}
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <div className="space-y-4">
                     <ImageGallery images={product.images} productName={product.name} />
                 </div>
 
-                {/* بخش چپ: اطلاعات محصول */}
                 <div className="space-y-8">
                     <div>
                         <h1 className="text-3xl font-black text-foreground">{product.name}</h1>
-                        {/* کدهای HTML دیتابیس به صورت امن رندر می‌شوند */}
                         <div
                             className="text-sm text-foreground/60 mt-4 leading-relaxed whitespace-pre-wrap prose max-w-none"
                             dangerouslySetInnerHTML={{ __html: product.description || "" }}

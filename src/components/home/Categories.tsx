@@ -5,7 +5,7 @@ const categories = [
     { id: 1, name: "روتختی و کاور", icon: BedDouble, href: "/category/روتختی-و-کاور" },
     { id: 2, name: "بالش طبی", icon: Moon, href: "/category/بالش-طبی" },
     { id: 3, name: "پتو و ملحفه", icon: Bed, href: "/category/پتو-و-ملحفه" },
-    { id: 4, name: "حوله و تن‌پوش", icon: Wind, href: "/category/حوله-و-تن-پوش" },
+    { id: 4, name: "حوله تن‌پوش", icon: Wind, href: "/category/حوله-و-تن-پوش" },
 ];
 
 export default function Categories() {
