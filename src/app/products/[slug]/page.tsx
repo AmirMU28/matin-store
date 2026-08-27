@@ -91,17 +91,17 @@ export default async function ProductDetailPage({ params }: Props) {
         "@context": "https://schema.org",
         "@type": "Product",
         "name": product.name,
-        "image": product.images.map(img => img.url),
+        "image": product.images.map(img => img.url), // 🌟 عالی: ارسال تمام عکس‌ها
         "description": product.description ? stripHtml(product.description) : `خرید ${product.name}`,
-        "sku": product.variants?.[0]?.sku || product.id,
+        "sku": product.variants?.[0]?.sku || product.id, // 🌟 عالی: گوگل عاشق SKU است
         "offers": {
             "@type": "Offer",
             "url": `https://kalayekhabmatin1.ir/products/${product.slug}`,
-            "priceCurrency": "IRT", // تومان ایران
-            "price": product.basePrice,
+            "priceCurrency": "IRR", // ⚠️ اصلاح حیاتی: ربات گوگل فقط ریال (IRR) را می‌فهمد
+            "price": product.basePrice * 10, // ⚠️ اصلاح حیاتی: چون واحد IRR شد، قیمت پایه تومانت باید ضربدر 10 شود
             "availability": product.stock > 0
                 ? "https://schema.org/InStock"
-                : "https://schema.org/OutOfStock",
+                : "https://schema.org/OutOfStock", // 🌟 بررسی موجودی به این شکل منطقی‌تر است
             "seller": {
                 "@type": "Organization",
                 "name": "کالای خواب متین"
