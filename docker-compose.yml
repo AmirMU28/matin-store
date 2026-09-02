@@ -9,36 +9,42 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-MatinStoreDB28311382}
       POSTGRES_DB: ${POSTGRES_DB:-matin_store}
     ports:
-      - "5433:5432" # برای دسترسی از بیرون جهت بکاپ‌گیری و دیدن داده‌ها
+      # هشدار امنیتی: در حالت ایده‌آل برای جلوگیری از هک، باید به 127.0.0.1 محدود شود
+      - "5433:5432"
     volumes:
       - matin_db_data:/var/lib/postgresql/data
     networks:
       - matin_network
+    # 🔥 تغییر دوم: چک کردن سلامت دیتابیس
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-matin_admin} -d ${POSTGRES_DB:-matin_store}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   # ۲. پروژه Next.js
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    build: . # 🔥 تغییر اول و حیاتی: اضافه شدن مسیر بیلد
+    image: matin-app:latest
     container_name: matin_app
     restart: always
     ports:
       - "3000:3000"
     environment:
-      # آدرس دیتابیس برای اتصال کانتینر نکست به کانتینر دیتابیس
       - DATABASE_URL=postgresql://${POSTGRES_USER:-matin_admin}:${POSTGRES_PASSWORD:-MatinStoreDB28311382}@db:5432/${POSTGRES_DB:-matin_store}?schema=public
       - NEXTAUTH_URL=${NEXTAUTH_URL}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - ZARINPAL_MERCHANT_ID=${ZARINPAL_MERCHANT_ID}
     depends_on:
-      - db
+      db:
+        condition: service_healthy # 🔥 تغییر سوم: صبر کردن تا بالا آمدن کامل دیتابیس
     networks:
       - matin_network
     volumes:
-      - matin_uploads:/app/public/uploads # 🔥 این خط اضافه شد تا عکس‌ها دائمی شوند
+      - matin_uploads:/app/public/uploads
 
 volumes:
-  matin_db_data: # این ولوم باعث می‌شود با ری‌استارت شدن سرور، داده‌های دیتابیس نپرد
+  matin_db_data:
   matin_uploads:
 
 networks:

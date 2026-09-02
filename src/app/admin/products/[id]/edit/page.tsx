@@ -9,6 +9,8 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { writeFile, mkdir } from "fs/promises";
+import path from "path";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -72,39 +74,46 @@ export default async function EditProductPage({ params }: Props) {
     // اکشن افزودن عکس جدید
     async function addImage(formData: FormData) {
         "use server";
-        // 🔥 لایه امنیتی نفوذناپذیر (همین ۴ خط)
+
+        // ۱. تایید هویت
         const session = await getServerSession(authOptions);
         if (!session?.user || session.user.role !== "ADMIN") {
-            throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
+            throw new Error("دسترسی غیرمجاز!");
         }
+
         const imageFile = formData.get("image") as File;
         if (imageFile && imageFile.size > 0) {
-            const uploadFormData = new FormData();
-            uploadFormData.append("file", imageFile);
 
-            const host = process.env.NEXTAUTH_URL || "http://localhost:3000";
-            const headersList = await headers();
-            const cookieList = headersList.get("cookie") || "";
+            // ۲. تبدیل فایل به بایت برای ذخیره مستقیم
+            const bytes = await imageFile.arrayBuffer();
+            const buffer = Buffer.from(bytes);
 
-            const res = await fetch(`${host}/api/upload`, {
-                method: "POST",
-                body: uploadFormData,
-                headers: {
-                    Cookie: cookieList,
-                },
+            // ۳. ساخت اسم یکتا و مسیر
+            const safeFilename = imageFile.name.replace(/\s+/g, '-');
+            const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
+            const finalFilename = `${uniqueSuffix}-${safeFilename}`;
+
+            const uploadDir = path.join(process.cwd(), "public/uploads");
+            await mkdir(uploadDir, { recursive: true });
+
+            // ۴. ذخیره مستقیم روی هاردِ سرور (بدون نیاز به fetch)
+            await writeFile(path.join(uploadDir, finalFilename), buffer);
+            const safeUrl = `/uploads/${finalFilename}`;
+
+            // ۵. ثبت در دیتابیس
+            await db.productImage.create({
+                data: {
+                    url: safeUrl,
+                    isMain: true, // اگر شرط خاصی برای isMain داشتی اینجا بنویس
+                    productId
+                }
             });
 
-            if (res.ok) {
-                const data = await res.json();
-                const safeUrl = data.url.includes("C:\\") ? data.url.split("public")[1].replace(/\\/g, "/") : data.url;
-
-                await db.productImage.create({
-                    data: { url: safeUrl, isMain: product!.images.length === 0, productId }
-                });
-                revalidatePath(`/admin/products/${productId}/edit`);
-            }
+            // ۶. رفرش کردن صفحه برای نمایش عکس جدید
+            revalidatePath(`/admin/products/${productId}/edit`);
         }
     }
+
 
     return (
         <div className="max-w-4xl mx-auto space-y-8 px-4 sm:px-6 py-6">

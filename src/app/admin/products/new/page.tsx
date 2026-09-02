@@ -8,6 +8,8 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { writeFile, mkdir } from "fs/promises";
+import path from "path";
 
 export default async function NewProductPage() {
     // گرفتن دسته‌بندی‌ها برای نمایش در دراپ‌داون
@@ -60,23 +62,22 @@ export default async function NewProductPage() {
         let imageUrl = "/images/matin-logo.png";
 
         if (imageFile && imageFile.size > 0) {
-            const uploadFormData = new FormData();
-            uploadFormData.append("file", imageFile);
+            // ۱. تبدیل فایل به بایت
+            const bytes = await imageFile.arrayBuffer();
+            const buffer = Buffer.from(bytes);
 
-            const host = process.env.NEXTAUTH_URL || "http://localhost:3000";
-            const headersList = await headers();
-            const cookieList = headersList.get("cookie") || "";
+            // ۲. ساخت اسم یکتا برای جلوگیری از تداخل اسم‌ها
+            const safeFilename = imageFile.name.replace(/\s+/g, '-');
+            const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
+            const finalFilename = `${uniqueSuffix}-${safeFilename}`;
 
-            const res = await fetch(`${host}/api/upload`, {
-                method: "POST",
-                body: uploadFormData,
-                headers: { Cookie: cookieList },
-            });
+            // ۳. مسیردهی پوشه آپلود و ساخت آن در صورت عدم وجود
+            const uploadDir = path.join(process.cwd(), "public/uploads");
+            await mkdir(uploadDir, { recursive: true });
 
-            if (res.ok) {
-                const data = await res.json();
-                imageUrl = data.url;
-            }
+            // ۴. ذخیره مستقیم و بی‌دردسر روی هارد سرور (خداحافظ fetch!)
+            await writeFile(path.join(uploadDir, finalFilename), buffer);
+            imageUrl = `/uploads/${finalFilename}`;
         }
 
         const newProduct = await db.product.create({

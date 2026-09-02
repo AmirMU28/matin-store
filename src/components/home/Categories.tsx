@@ -1,44 +1,39 @@
 import Link from "next/link";
-import { Bed, BedDouble, Wind, Moon } from "lucide-react";
+import Image from "next/image";
 
-const categories = [
-    { id: 1, name: "روتختی و کاور", icon: BedDouble, href: "/category/روتختی-و-کاور" },
-    { id: 2, name: "بالش طبی", icon: Moon, href: "/category/بالش-طبی" },
-    { id: 3, name: "پتو و ملحفه", icon: Bed, href: "/category/پتو-و-ملحفه" },
-    { id: 4, name: "حوله تن‌پوش", icon: Wind, href: "/category/حوله-و-تن-پوش" },
+// لیست دسته‌بندی‌های دایره‌ای (آیکون‌ها را باید در پوشه public/images/icons قرار دهی)
+const circleCategories = [
+    { id: 1, name: "روتختی", icon: "/images/icons/rotakhti.png", href: "/category/روتختی" },
+    { id: 2, name: "بالش", icon: "/images/icons/balesh.png", href: "/category/بالش" },
+    { id: 3, name: "شال مبل", icon: "/images/icons/shal.png", href: "/category/شال-مبل" },
+    { id: 4, name: "حوله تن پوش", icon: "/images/icons/tanpoosh.png", href: "/category/حوله-تن-پوش" },
+    { id: 5, name: "کاور کوسن", icon: "/images/icons/cushion.png", href: "/category/کاور-کوسن" },
+    { id: 6, name: "پتو", icon: "/images/icons/patoo.png", href: "/category/پتو" },
+    { id: 7, name: "تشک مهمان", icon: "/images/icons/toshak.png", href: "/category/تشک-مهمان" },
+    { id: 8, name: "روفرشی", icon: "/images/icons/roofarshi.png", href: "/category/روفرشی" },
+    { id: 9, name: "نظم دهنده", icon: "/images/icons/nazmdehandeh.png", href: "/category/نظم-دهنده" }
 ];
 
 export default function Categories() {
     return (
-        <section className="py-8 md:py-16">
+        <section className="py-6 md:py-10 bg-background">
             <div className="container mx-auto px-4">
-
-                <div className="flex items-center justify-between mb-8">
-                    <h2 className="text-2xl md:text-3xl font-black text-foreground">
-                        دسته‌بندی محصولات
-                    </h2>
-                    <Link href="/categories" className="text-sm font-bold text-secondary hover:text-secondary/80 flex items-center gap-1">
-                        مشاهده همه
-                    </Link>
-                </div>
-
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-                    {categories.map((category) => (
-                        <Link
-                            key={category.id}
-                            href={category.href}
-                            className="group flex flex-col items-center justify-center p-6 md:p-8 bg-card border border-border/50 rounded-2xl hover:border-primary/50 hover:shadow-md transition-all duration-300"
-                        >
-                            <div className="w-16 h-16 md:w-20 md:h-20 mb-4 rounded-full bg-secondary/5 group-hover:bg-primary/10 flex items-center justify-center text-secondary group-hover:text-primary transition-colors duration-300">
-                                <category.icon className="w-8 h-8 md:w-10 md:h-10" />
+                {/* اسکرول افقی با قابلیت Snap برای موبایل */}
+                <div className="flex overflow-x-auto snap-x snap-mandatory gap-6 md:gap-12 pb-4 justify-start md:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {circleCategories.map((cat) => (
+                        <Link key={cat.id} href={cat.href} className="snap-center shrink-0 flex flex-col items-center gap-3 group w-[80px] md:w-[100px]">
+                            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full border border-border/60 bg-card flex items-center justify-center p-4 group-hover:border-primary transition-colors shadow-sm">
+                                <div className="relative w-full h-full">
+                                    {/* اگر عکس پیدا نشد موقتاً آیکون شکسته نشان ندهد */}
+                                    <Image src={cat.icon} alt={cat.name} fill className="object-contain group-hover:scale-110 transition-transform opacity-80 group-hover:opacity-100" />
+                                </div>
                             </div>
-                            <h3 className="text-base md:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                                {category.name}
-                            </h3>
+                            <span className="text-xs md:text-sm font-bold text-foreground/80 group-hover:text-primary transition-colors text-center">
+                                {cat.name}
+                            </span>
                         </Link>
                     ))}
                 </div>
-
             </div>
         </section>
     );

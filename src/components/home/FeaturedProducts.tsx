@@ -2,191 +2,187 @@ export const dynamic = 'force-dynamic';
 import { db } from "@/lib/db";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Sparkles, Flame, PackageX, Percent } from "lucide-react";
+import ProductCard from "@/components/storefront/ProductCard";
+import { Percent } from "lucide-react"; // آیکون درصد برای بخش شگفت‌انگیز
+
+// کامپوننت کمکی برای تیترهای خط‌دار (استایل هرمدر)
+const SectionTitle = ({ title }: { title: string }) => (
+    <div className="flex items-center justify-center gap-4 mb-10 md:mb-14">
+        <div className="h-px bg-border flex-1 max-w-[60px] md:max-w-[150px]"></div>
+        <h2 className="text-lg md:text-2xl font-black text-foreground tracking-tight">{title}</h2>
+        <div className="h-px bg-border flex-1 max-w-[60px] md:max-w-[150px]"></div>
+    </div>
+);
 
 export default async function FeaturedProducts() {
-    const discountedProducts = await db.product.findMany({
-        where: { discountPercent: { gt: 0 }, isArchived: false },
-        orderBy: { discountPercent: "desc" },
-        take: 4,
-        include: { images: true }
-    });
+    // 🔥 کوئری جامع برای لود شدن تمام مشخصات و واریانت‌ها جهت استفاده در پاپ‌آپ
+    const productInclude = {
+        images: true,
+        variants: {
+            include: {
+                options: { include: { option: { include: { attribute: true } } } }
+            }
+        }
+    };
 
+    // ۱. جدیدترین محصولات (۱۰ تا)
     const newProducts = await db.product.findMany({
         where: { isArchived: false },
         orderBy: { createdAt: "desc" },
-        take: 4,
-        include: { images: true }
+        take: 10,
+        include: productInclude
     });
 
-    const topOrderItems = await db.orderItem.groupBy({
-        by: ['variantId'],
-        _sum: { quantity: true },
-        orderBy: { _sum: { quantity: 'desc' } },
-        take: 8,
+    // ۲. محصولات تخفیف‌دار (شگفت‌انگیز)
+    const discountedProducts = await db.product.findMany({
+        where: { isArchived: false, discountPercent: { gt: 0 } },
+        orderBy: { discountPercent: "desc" },
+        take: 10,
+        include: productInclude
     });
 
+    // ۳. پرفروش‌ترین محصولات (بازیابی منطق هوشمندِ خودت با سپر امنیتی)
     let bestSellers: any[] = [];
-    if (topOrderItems.length > 0) {
-        const variantIds = topOrderItems.map(item => item.variantId);
-        const variants = await db.variant.findMany({
-            where: {
-                id: { in: variantIds },
-                product: { isArchived: false }
-            },
-            include: { product: { include: { images: true } } }
+    try {
+        const topOrderItems = await db.orderItem.groupBy({
+            by: ['variantId'],
+            _sum: { quantity: true },
+            orderBy: { _sum: { quantity: 'desc' } },
+            take: 10,
         });
 
-        for (const variant of variants) {
-            if (variant.product && !bestSellers.some(p => p.id === variant.product.id)) {
-                bestSellers.push(variant.product);
+        if (topOrderItems.length > 0) {
+            const variantIds = topOrderItems.map(item => item.variantId);
+            const variants = await db.variant.findMany({
+                where: { id: { in: variantIds }, product: { isArchived: false } },
+                include: { product: { include: productInclude } }
+            });
+            for (const v of variants) {
+                if (v.product && !bestSellers.some(p => p.id === v.product.id)) {
+                    bestSellers.push(v.product);
+                }
             }
-            if (bestSellers.length === 4) break;
         }
+    } catch (error) {
+        console.log("جدول سفارشات هنوز خالی است یا ساخته نشده.");
     }
 
+    // اگر محصول پرفروشی نبود، موقتاً ۱۰ محصول رندوم/قدیمی‌تر را نشان بده تا سایت خالی نماند
     if (bestSellers.length === 0) {
         bestSellers = await db.product.findMany({
             where: { isArchived: false },
-            take: 4,
-            include: { images: true }
+            take: 10,
+            include: productInclude
         });
     }
 
-    // کامپوننت داخلی رندر کارت
-    const renderProductCard = (product: any, isSpecialBg = false) => {
-        const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
-        const originalPrice = product.basePrice;
-        const discount = product.discountPercent || 0;
-        const finalPrice = discount > 0
-            ? originalPrice - Math.floor((originalPrice * discount) / 100)
-            : originalPrice;
-
-        return (
-            <Link
-                href={`/products/${product.slug}`}
-                key={product.id}
-                // 🔥 جادوی اسکرول افقی در موبایل: عرض ثابت برای موبایل، منعطف برای دسکتاپ
-                className="w-[160px] sm:w-[220px] md:w-auto shrink-0 snap-start group bg-card rounded-2xl border border-border/50 overflow-hidden hover:shadow-2xl hover:shadow-primary/10 hover:border-primary/30 transition-all duration-500 flex flex-col relative"
-            >
-                {discount > 0 && (
-                    <div className="absolute top-2 right-2 md:top-3 md:right-3 z-10 bg-red-500 text-white text-[10px] md:text-xs font-black px-2 py-0.5 md:px-2.5 md:py-1 rounded-full shadow-md">
-                        {discount}٪
-                    </div>
-                )}
-
-                <div className="relative aspect-square w-full bg-secondary/5 overflow-hidden">
-                    <Image
-                        src={mainImage}
-                        alt={product.name}
-                        fill
-                        sizes="(max-width: 768px) 50vw, 25vw"
-                        className="object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out"
-                    />
-                </div>
-
-                <div className="p-3 md:p-5 flex flex-col flex-1">
-                    <h3 className="font-black text-xs md:text-base text-foreground mb-1 md:mb-2 line-clamp-2 md:line-clamp-1 group-hover:text-primary transition-colors leading-relaxed">
-                        {product.name}
-                    </h3>
-
-                    <div
-                        className="text-sm text-foreground/60 mt-4 leading-relaxed whitespace-pre-wrap prose max-w-none line-clamp-3"
-                        dangerouslySetInnerHTML={{ __html: product.description || "" }}
-                    />
-
-                    <div className="mt-auto pt-2 md:pt-4 border-t border-border/40 flex flex-col md:flex-row md:items-center justify-between gap-2">
-                        <div className="flex flex-col">
-                            <div className="flex items-center gap-1 md:gap-2">
-                                {discount > 0 && (
-                                    <span className="text-[10px] md:text-xs text-foreground/40 line-through font-normal">
-                                        {originalPrice.toLocaleString()}
-                                    </span>
-                                )}
-                            </div>
-                            <span className="font-black text-sm md:text-base text-foreground">
-                                {finalPrice.toLocaleString()} <span className="text-[10px] md:text-xs font-normal text-foreground/60">تومان</span>
-                            </span>
-                        </div>
-                        <div className="hidden md:flex w-8 h-8 md:w-10 md:h-10 rounded-xl bg-secondary/10 text-secondary items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500">
-                            <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 -rotate-45 group-hover:rotate-0 transition-transform duration-500" />
-                        </div>
-                    </div>
-                </div>
-            </Link>
-        );
-    };
+    // ۴. مقالات
+    let articles: any[] = [];
+    try {
+        // @ts-ignore
+        articles = await db.article.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 6,
+        });
+    } catch (error) {
+        console.log("جدول مقالات هنوز ساخته نشده است.");
+    }
 
     return (
-        <div className="container mx-auto px-4 py-8 md:py-16 space-y-12 md:space-y-24 max-w-7xl">
-            {discountedProducts.length > 0 && (
-                <section className="bg-red-500 rounded-3xl p-4 md:p-8 shadow-xl shadow-red-500/10">
-                    <div className="flex items-end justify-between mb-6">
-                        <div>
-                            <div className="flex items-center gap-2 mb-1">
-                                <Percent className="w-6 h-6 text-white" />
-                                <h2 className="text-xl md:text-3xl font-black text-white">تخفیف‌های ویژه</h2>
-                            </div>
-                            <p className="text-xs md:text-sm text-white/80">حراج با بالاترین درصد تخفیف</p>
-                        </div>
-                        <Link href="/products?filter=discounted" className="hidden sm:flex items-center gap-2 text-sm font-bold text-white hover:text-white/80 transition-colors">
-                            مشاهده همه <ArrowLeft className="w-4 h-4" />
-                        </Link>
-                    </div>
-                    {/* 🔥 اسکرول افقی در موبایل / شبکه در دسکتاپ */}
-                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 md:grid md:grid-cols-4 md:gap-6 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        {discountedProducts.map(p => renderProductCard(p, true))}
+        <div className="container mx-auto px-4 py-8 space-y-20 md:space-y-32 max-w-[1400px]">
+
+            {/* سکشن ۱: جدیدترین محصولات */}
+            {newProducts.length > 0 && (
+                <section>
+                    <SectionTitle title="جدیدترین محصولات" />
+                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {newProducts.map(p => (
+                            <ProductCard key={p.id} product={p} />
+                        ))}
                     </div>
                 </section>
             )}
 
-            <section>
-                <div className="flex items-end justify-between mb-6">
-                    <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-primary" />
-                            <h2 className="text-xl md:text-3xl font-black text-foreground">تازه‌های متین</h2>
+            {/* سکشن ۲: چهار دسته‌بندی اصلی (بنرهای بزرگ) */}
+            {/* سکشن ۲: چهار دسته‌بندی اصلی (بنرهای بزرگ) */}
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                {[
+                    { id: 1, name: "کالکشن روتختی", slug: "روتختی", img: "/images/categories/banner-1.jpg" },
+                    { id: 2, name: "حوله‌های تن‌پوش", slug: "حوله-تن-پوش", img: "/images/categories/banner-2.jpg" },
+                    { id: 3, name: "انواع پتو و ملحفه", slug: "پتو", img: "/images/categories/banner-3.jpg" },
+                    { id: 4, name: "بالش‌های طبی", slug: "بالش", img: "/images/categories/banner-4.jpg" },
+                ].map((banner) => (
+                    <Link key={banner.id} href={`/category/${banner.slug}`} className="relative group h-[200px] md:h-[320px] rounded-3xl overflow-hidden bg-secondary/10 flex items-center justify-center">
+                        <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-500"></div>
+                        <div className="relative z-10 bg-background/80 backdrop-blur-sm px-6 py-3 rounded-xl flex items-center gap-3 shadow-lg">
+                            <span className="font-bold text-foreground text-sm md:text-base">{banner.name}</span>
+                            <span className="text-xs bg-primary text-white px-2 py-1 rounded-md">مشاهده</span>
                         </div>
-                        <p className="text-xs md:text-sm text-foreground/60">جدیدترین کالاهای خواب</p>
-                    </div>
-                    <Link href="/products" className="hidden sm:flex items-center gap-2 text-sm font-bold text-primary hover:text-primary/80 transition-colors">
-                        مشاهده همه <ArrowLeft className="w-4 h-4" />
                     </Link>
-                </div>
-                {newProducts.length === 0 ? (
-                    <div className="flex items-center justify-center py-12 bg-card rounded-3xl border border-dashed border-border/80 text-foreground/50 text-sm font-bold">
-                        <PackageX className="w-5 h-5 ml-2" /> محصولی یافت نشد.
-                    </div>
-                ) : (
-                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 md:grid md:grid-cols-4 md:gap-6 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        {newProducts.map(p => renderProductCard(p))}
-                    </div>
-                )}
+                ))}
             </section>
 
-            <section>
-                <div className="flex items-end justify-between mb-6">
-                    <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <Flame className="w-5 h-5 md:w-6 md:h-6 text-orange-500" />
-                            <h2 className="text-xl md:text-3xl font-black text-foreground">پرفروش‌ترین‌ها</h2>
+            {/* 🔥 سکشن ۳: پیشنهاد شگفت‌انگیز (فقط در صورت وجود تخفیف) */}
+            {discountedProducts.length > 0 && (
+                <section className="bg-red-500/5 dark:bg-red-500/10 border border-red-500/20 rounded-3xl p-6 md:p-10 relative overflow-hidden shadow-sm">
+                    {/* هاله نوری تزئینی در پس‌زمینه */}
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/20 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+
+                    <div className="flex items-center justify-between mb-8 relative z-10">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 bg-red-500 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-red-500/30">
+                                <Percent className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <h2 className="text-xl md:text-3xl font-black text-red-600 dark:text-red-400 tracking-tight">پیشنهاد شگفت‌انگیز</h2>
+                                <p className="text-xs md:text-sm text-red-600/70 dark:text-red-400/70 font-medium mt-1">فرصت محدود با بالاترین تخفیف‌ها</p>
+                            </div>
                         </div>
-                        <p className="text-xs md:text-sm text-foreground/60">محصولات پرطرفدار</p>
                     </div>
-                    <Link href="/products" className="hidden sm:flex items-center gap-2 text-sm font-bold text-orange-500 hover:text-orange-600 transition-colors">
-                        مشاهده همه <ArrowLeft className="w-4 h-4" />
-                    </Link>
-                </div>
-                {bestSellers.length === 0 ? (
-                    <div className="flex items-center justify-center py-12 bg-card rounded-3xl border border-dashed border-border/80 text-foreground/50 text-sm font-bold">
-                        <PackageX className="w-5 h-5 ml-2" /> محصولی یافت نشد.
+
+                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden relative z-10">
+                        {discountedProducts.map(p => (
+                            <ProductCard key={p.id} product={p} />
+                        ))}
                     </div>
-                ) : (
-                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 md:grid md:grid-cols-4 md:gap-6 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        {bestSellers.map(p => renderProductCard(p))}
+                </section>
+            )}
+
+            {/* سکشن ۴: پرفروش‌ترین محصولات */}
+            {bestSellers.length > 0 && (
+                <section>
+                    <SectionTitle title="پرفروش‌ترین محصولات" />
+                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {bestSellers.map(p => (
+                            <ProductCard key={p.id} product={p} />
+                        ))}
                     </div>
-                )}
-            </section>
+                </section>
+            )}
+
+            {/* سکشن ۵: مجله دکوراسیون */}
+            {articles.length > 0 && (
+                <section>
+                    <SectionTitle title="مجله دکوراسیون متین" />
+                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {articles.map((article) => (
+                            <Link key={article.id} href={`/articles/${article.slug}`} className="w-[260px] md:w-[320px] shrink-0 snap-start group flex flex-col">
+                                <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden mb-4 bg-secondary/10 border border-border/50">
+                                    <Image src={article.imageUrl || "/images/matin-logo.png"} alt={article.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                                </div>
+                                <h3 className="font-black text-sm md:text-base text-foreground line-clamp-2 leading-relaxed group-hover:text-primary transition-colors px-1">
+                                    {article.title}
+                                </h3>
+                                <p className="text-xs text-foreground/50 mt-2 px-1">
+                                    {new Date(article.createdAt).toLocaleDateString("fa-IR")}
+                                </p>
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
+
         </div>
     );
 }

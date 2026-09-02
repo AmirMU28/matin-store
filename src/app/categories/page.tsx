@@ -24,14 +24,25 @@ export default async function CategoriesPage() {
                         <Link
                             key={category.id}
                             href={`/category/${category.slug}`}
-                            className="bg-card border border-border/50 rounded-2xl p-8 flex flex-col items-center justify-center gap-4 hover:border-primary hover:shadow-xl transition-all duration-300 group"
+                            className="relative group h-48 md:h-64 rounded-3xl overflow-hidden flex items-end justify-center pb-6 shadow-sm hover:shadow-xl transition-all duration-300 bg-secondary/10"
                         >
-                            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <Box className="w-8 h-8 text-primary" />
+                            {/* ۱. عکس پس‌زمینه که اسمش را مستقیما از slug می‌گیرد */}
+                            <div
+                                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
+                                style={{ backgroundImage: `url('/images/categories/${category.slug}.jpg')` }}
+                            ></div>
+
+                            {/* ۲. گرادیانت تیره از پایین به بالا برای خوانایی قطعی متن روی هر عکسی */}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+
+                            {/* ۳. متن دسته‌بندی */}
+                            <div className="relative z-10 flex flex-col items-center">
+                                {/* اگر خواستی آیکون مکعب را هم نگه داری، کامنت خط زیر را بردار */}
+                                {/* <Box className="w-6 h-6 text-white/70 mb-2 drop-shadow-md" /> */}
+                                <h2 className="text-xl md:text-2xl font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-tight">
+                                    {category.name}
+                                </h2>
                             </div>
-                            <h2 className="text-xl font-bold text-foreground text-center">
-                                {category.name}
-                            </h2>
                         </Link>
                     ))}
                 </div>

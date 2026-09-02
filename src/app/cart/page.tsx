@@ -7,8 +7,6 @@ import { useEffect, useState } from "react";
 
 export default function CartPage() {
     const [isMounted, setIsMounted] = useState(false);
-
-    // 🔥 تابع getTotalSavings هم از استور استخراج شد
     const { items, removeItem, updateQuantity, getTotalPrice, getTotalSavings } = useCartStore();
 
     useEffect(() => {
@@ -16,7 +14,7 @@ export default function CartPage() {
     }, []);
 
     if (!isMounted) {
-        return <div className="min-h-screen flex items-center justify-center">در حال بارگذاری سبد خرید...</div>;
+        return <div className="min-h-screen flex items-center justify-center text-foreground/50 font-bold">در حال بارگذاری سبد خرید...</div>;
     }
 
     if (items.length === 0) {
@@ -27,7 +25,7 @@ export default function CartPage() {
                 </div>
                 <h1 className="text-2xl font-black text-foreground">سبد خرید شما خالی است</h1>
                 <p className="text-foreground/50 text-sm">هنوز هیچ محصولی به سبد خرید خود اضافه نکرده‌اید.</p>
-                <Link href="/products" className="mt-4 inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-2xl font-bold hover:opacity-90 transition-opacity">
+                <Link href="/products" className="mt-4 inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-2xl font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20">
                     بازگشت به فروشگاه <ArrowLeft className="w-4 h-4" />
                 </Link>
             </div>
@@ -46,55 +44,101 @@ export default function CartPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* لیست محصولات */}
                 <div className="lg:col-span-2 space-y-4">
-                    {items.map((item) => (
-                        <div key={item.id} className="bg-card p-4 rounded-3xl border border-border/50 shadow-sm flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                            <div className="w-full sm:w-24 h-24 bg-secondary/10 rounded-2xl overflow-hidden shrink-0 border border-border/50">
-                                <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                            </div>
+                    {items.map((item) => {
+                        // محاسبه دقیق قیمت‌ها برای نمایش در ردیف پایین کارت
+                        const itemTotalPrice = item.price * item.quantity;
+                        const itemOriginalTotalPrice = item.originalPrice * item.quantity;
+                        const itemTotalDiscount = itemOriginalTotalPrice - itemTotalPrice;
 
-                            <div className="flex-1 text-center sm:text-right w-full">
-                                <h3 className="font-bold text-base text-foreground line-clamp-1">{item.name}</h3>
-                                <p className="text-xs font-bold text-foreground/50 mt-1 bg-secondary/10 inline-block px-2 py-0.5 rounded-md">
-                                    {item.variantName}
-                                </p>
+                        return (
+                            <div key={item.id} className="bg-card p-4 sm:p-5 rounded-3xl border border-border/50 shadow-sm flex flex-col gap-4 hover:border-primary/30 transition-colors">
 
-                                {/* 🔥 نمایش قیمت خط‌خورده و تخفیف */}
-                                <div className="text-primary font-black mt-2 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                                    {item.discountPercent > 0 && (
-                                        <span className="text-xs text-foreground/40 line-through font-normal">
-                                            {item.originalPrice.toLocaleString("fa-IR")}
-                                        </span>
-                                    )}
-                                    <div className="flex items-center gap-2 justify-center sm:justify-start">
-                                        <span>{item.price.toLocaleString("fa-IR")} <span className="text-xs font-normal text-foreground">تومان</span></span>
+                                {/* بخش بالا: عکس و مشخصات */}
+                                <div className="flex gap-4 items-start">
+                                    {/* عکس محصول در سمت راست */}
+                                    <div className="w-24 h-24 sm:w-28 sm:h-28 bg-secondary/5 rounded-2xl overflow-hidden shrink-0 border border-border/50 relative">
+                                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                                        {/* بج طلایی/قرمز تخفیف روی عکس */}
                                         {item.discountPercent > 0 && (
-                                            <span className="bg-red-500/10 text-red-500 text-[10px] px-1.5 py-0.5 rounded-md border border-red-500/20">
+                                            <span className="absolute top-2 right-2 bg-red-500 text-white text-[10px] font-black px-2 py-1 rounded-lg shadow-sm">
                                                 {item.discountPercent}٪
                                             </span>
                                         )}
                                     </div>
-                                </div>
-                            </div>
 
-                            <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 border-border/50 pt-4 sm:pt-0">
-                                <div className="flex items-center bg-background border border-border/50 rounded-xl overflow-hidden">
-                                    <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="w-10 h-10 flex items-center justify-center hover:bg-secondary/10 transition-colors text-foreground">
-                                        <Minus className="w-4 h-4" />
-                                    </button>
-                                    <span className="w-8 text-center font-bold text-sm">{item.quantity}</span>
-                                    <button onClick={() => updateQuantity(item.id, item.quantity + 1)} disabled={item.quantity >= item.stock} className="w-10 h-10 flex items-center justify-center hover:bg-secondary/10 transition-colors text-foreground disabled:opacity-30 disabled:cursor-not-allowed">
-                                        <Plus className="w-4 h-4" />
-                                    </button>
+                                    {/* مشخصات محصول */}
+                                    <div className="flex-1 flex flex-col pt-1 sm:pt-2">
+                                        <h3 className="font-bold text-sm sm:text-base text-foreground leading-loose line-clamp-2">
+                                            {item.name}
+                                        </h3>
+                                        <div className="mt-2.5">
+                                            <span className="text-[11px] sm:text-xs font-bold text-foreground/70 bg-secondary/10 px-3 py-1.5 rounded-xl">
+                                                {item.variantName}
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <button onClick={() => removeItem(item.id)} className="w-10 h-10 flex items-center justify-center rounded-xl bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-colors">
-                                    <Trash2 className="w-4 h-4" />
-                                </button>
+
+                                {/* خط جداکننده محو */}
+                                <div className="w-full h-px bg-border/40"></div>
+
+                                {/* بخش پایین: کنترل تعداد و قیمت نهایی */}
+                                <div className="flex items-end justify-between">
+
+                                    {/* کنترل تعداد (چیدمان استاندارد RTL) */}
+                                    <div className="flex items-center bg-background border border-border/60 rounded-2xl overflow-hidden h-10 sm:h-11 shadow-sm">
+                                        {/* دکمه پلاس (افزایش) - سمت راست */}
+                                        <button
+                                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                            disabled={item.quantity >= item.stock}
+                                            className="w-10 sm:w-12 h-full flex items-center justify-center hover:bg-secondary/10 text-foreground/70 hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                        >
+                                            <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
+                                        </button>
+
+                                        {/* عدد وسط */}
+                                        <span className="w-6 sm:w-8 text-center font-black text-sm sm:text-base select-none mt-1">
+                                            {item.quantity}
+                                        </span>
+
+                                        {/* دکمه ماینوس / سطل زباله - سمت چپ */}
+                                        {item.quantity === 1 ? (
+                                            <button
+                                                onClick={() => removeItem(item.id)}
+                                                className="w-10 sm:w-12 h-full flex items-center justify-center hover:bg-destructive/10 text-destructive transition-colors"
+                                            >
+                                                <Trash2 className="w-4 h-4 sm:w-4 sm:h-4" />
+                                            </button>
+                                        ) : (
+                                            <button
+                                                onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                className="w-10 sm:w-12 h-full flex items-center justify-center hover:bg-secondary/10 text-foreground/70 hover:text-foreground transition-colors"
+                                            >
+                                                <Minus className="w-4 h-4 sm:w-5 sm:h-5" />
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {/* قیمت */}
+                                    <div className="flex flex-col items-end gap-1">
+                                        {item.discountPercent > 0 && (
+                                            <span className="text-[10px] sm:text-xs text-red-500 font-bold">
+                                                {itemTotalDiscount.toLocaleString("fa-IR")} تومان تخفیف
+                                            </span>
+                                        )}
+                                        <div className="font-black text-base sm:text-lg text-foreground flex items-center gap-1">
+                                            {itemTotalPrice.toLocaleString("fa-IR")}
+                                            <span className="text-[10px] sm:text-xs font-normal text-foreground/60">تومان</span>
+                                        </div>
+                                    </div>
+
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
-                {/* فاکتور و پرداخت */}
+                {/* فاکتور و پرداخت (ستون سمت چپ در دسکتاپ) */}
                 <div className="lg:col-span-1">
                     <div className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm sticky top-24 space-y-6">
                         <h2 className="text-lg font-black border-b border-border/50 pb-4">خلاصه سفارش</h2>
@@ -105,9 +149,8 @@ export default function CartPage() {
                                 <span className="font-bold">{items.reduce((acc, item) => acc + item.quantity, 0)} عدد</span>
                             </div>
 
-                            {/* 🔥 نمایش سود مشتری در فاکتور */}
                             {totalSavings > 0 && (
-                                <div className="flex items-center justify-between text-green-600 font-bold bg-green-500/10 p-2 rounded-xl border border-green-500/20">
+                                <div className="flex items-center justify-between text-green-600 font-bold bg-green-500/10 p-3 rounded-2xl border border-green-500/20">
                                     <span>سود شما از این خرید:</span>
                                     <span>{totalSavings.toLocaleString("fa-IR")} تومان</span>
                                 </div>

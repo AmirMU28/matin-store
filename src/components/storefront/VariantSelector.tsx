@@ -176,10 +176,10 @@ export default function VariantSelector({ product }: { product: any }) {
                                                     }
                                                 }}
                                                 className={`flex-shrink-0 px-5 py-2.5 rounded-xl border-2 text-sm font-bold transition-all duration-200 select-none ${isSelected
-                                                        ? "border-primary bg-primary/10 text-primary shadow-sm"
-                                                        : isAvailable
-                                                            ? "border-border/60 bg-background text-foreground/80 hover:border-primary/50"
-                                                            : "border-border/30 bg-secondary/20 text-foreground/40 line-through cursor-not-allowed opacity-60"
+                                                    ? "border-primary bg-primary/10 text-primary shadow-sm"
+                                                    : isAvailable
+                                                        ? "border-border/60 bg-background text-foreground/80 hover:border-primary/50"
+                                                        : "border-border/30 bg-secondary/20 text-foreground/40 line-through cursor-not-allowed opacity-60"
                                                     }`}
                                             >
                                                 {val}

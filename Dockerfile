@@ -12,7 +12,8 @@ COPY package.json package-lock.json ./
 RUN npm config set registry https://registry.npmmirror.com/
 
 # 🔥 به جای ci از install استفاده می‌کنیم و پکیج‌های جا مانده را به زور نصب می‌کنیم
-RUN npm install
+RUN npm install 
+#--registry=https://npm.liara.ir
 RUN npm install dotenv prisma
 
 # ==========================================
@@ -42,6 +43,9 @@ ENV NEXT_TELEMETRY_DISABLED 1
 # ایجاد کاربر غیر دسترسی روت برای امنیت بیشتر
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
+
+# 🔥 ساخت پوشه public/uploads از قبل با دسترسی کامل به یوزر nextjs
+RUN mkdir -p public/uploads && chown -R nextjs:nodejs public
 
 COPY --from=builder /app/public ./public
 # 🔥 این خط جادویی را اضافه کردیم تا شمای دیتابیس هم به سرور منتقل شود

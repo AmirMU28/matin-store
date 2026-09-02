@@ -99,10 +99,11 @@ export default function Header() {
                     <div className="flex items-center gap-3">
                         <div className="md:hidden">
                             <Sheet>
-                                <SheetTrigger className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/70 hover:bg-accent/10 hover:text-primary transition-colors">
+                                {/* 🔥 اضافه شدن هاله نوری به آیکون منوی موبایل */}
+                                <SheetTrigger className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/70 hover:bg-accent/10 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                                     <Menu className="h-6 w-6" />
                                 </SheetTrigger>
-                                <SheetContent side="right" className="w-[300px] sm:w-[350px] p-6 overflow-y-auto">
+                                <SheetContent side="right" className="w-[300px] sm:w-[350px] p-6 overflow-y-auto bg-background/35 backdrop-blur-2xl shadow-2xl">
                                     <div className="flex flex-col gap-8 mt-8">
                                         <Link href="/" className="text-3xl font-black text-primary tracking-tighter mb-4">
                                             کالای خواب متین
@@ -152,15 +153,17 @@ export default function Header() {
                         </div>
 
                         <Link href="/" className="flex items-center gap-2">
-                            <span className="text-lg font-black text-primary tracking-tighter">کالای خواب متین</span>
+                            {/* 🔥 اضافه شدن هاله نوری به لوگوی متن */}
+                            <span className="text-lg font-black text-primary tracking-tighter drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">کالای خواب متین</span>
                         </Link>
                     </div>
 
                     <div className="flex items-center gap-4 md:hidden">
-                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors">
+                        {/* 🔥 اضافه شدن هاله نوری به آیکون‌های یوزر و سبد خرید موبایل */}
+                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                             <User className="w-6 h-6" />
                         </Link>
-                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors">
+                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                             <ShoppingBag className="w-6 h-6" />
                             {isMounted && totalItems > 0 && (
                                 <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-primary text-primary-foreground text-[10px] font-black rounded-full shadow-sm">
@@ -176,12 +179,13 @@ export default function Header() {
                 </div>
 
                 <nav className="hidden md:flex items-center gap-6 lg:gap-8 mr-4 w-full">
-                    <Link href="/" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0">
+                    {/* 🔥 اضافه شدن هاله نوری به لینک‌های دسکتاپ */}
+                    <Link href="/" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                         صفحه اصلی
                     </Link>
 
                     <div className="relative group shrink-0">
-                        <button className="flex items-center gap-1 text-sm font-medium text-foreground/80 hover:text-primary transition-colors py-4">
+                        <button className="flex items-center gap-1 text-sm font-medium text-foreground/80 hover:text-primary transition-colors py-4 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                             دسته‌بندی‌ها
                             <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180" />
                         </button>
@@ -191,15 +195,15 @@ export default function Header() {
                         </div>
                     </div>
 
-                    <Link href="/products" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0">
+                    <Link href="/products" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                         فروشگاه
                     </Link>
 
-                    <Link href="/articles" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0">
+                    <Link href="/articles" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                         مقالات
                     </Link>
 
-                    <Link href="/dashboard" className="text-sm font-bold text-foreground/80 hover:text-primary transition-colors shrink-0">
+                    <Link href="/dashboard" className="text-sm font-bold text-foreground/80 hover:text-primary transition-colors shrink-0 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                         داشبورد
                     </Link>
 
@@ -208,10 +212,11 @@ export default function Header() {
                     </div>
 
                     <div className="flex items-center gap-4 shrink-0">
-                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors">
+                        {/* 🔥 اضافه شدن هاله نوری به آیکون‌های یوزر و سبد خرید دسکتاپ */}
+                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                             <User className="w-6 h-6" />
                         </Link>
-                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors">
+                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                             <ShoppingBag className="w-6 h-6" />
                             {isMounted && totalItems > 0 && (
                                 <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-primary text-primary-foreground text-[10px] font-black rounded-full shadow-sm">
