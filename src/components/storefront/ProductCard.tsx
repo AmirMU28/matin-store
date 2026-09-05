@@ -29,9 +29,9 @@ export default function ProductCard({ product }: { product: any }) {
                 <Link href={`/products/${product.slug}`} className="block w-full h-full">
                     <Image
                         src={mainImage}
-                        alt={product.name}
+                        alt={`تصویر ${product.name}`}
                         fill
-                        sizes="(max-width: 768px) 50vw, 25vw"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                 </Link>
@@ -50,7 +50,7 @@ export default function ProductCard({ product }: { product: any }) {
                             {/* هدر پاپ‌آپ */}
                             <div className="flex gap-4 items-center border-b border-border/50 pb-4 mb-4">
                                 <div className="w-20 h-20 relative rounded-xl overflow-hidden bg-secondary/10 shrink-0">
-                                    <Image src={mainImage} alt={product.name} fill className="object-cover" />
+                                    <Image src={mainImage} alt={`تصویر ${product.name}`} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
                                 </div>
                                 <div>
                                     <h3 className="font-black text-sm sm:text-base leading-tight">{product.name}</h3>

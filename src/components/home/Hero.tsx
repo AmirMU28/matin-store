@@ -72,6 +72,7 @@ export default function Hero() {
                         alt={slide.title}
                         fill
                         priority={true}
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover object-center saturate-[0.85] contrast-[1.1] brightness-[0.9]"
                     />
                     <div className="absolute inset-0 bg-black/30"></div>
@@ -99,8 +100,10 @@ export default function Hero() {
             {/* 🔥 دکمه سمت راست: در موبایل بدون بک‌گراند و چسبیده به لبه، در دسکتاپ شیشه‌ای */}
             <button
                 onClick={prevSlide}
+                aria-label="رفتن به اسلاید بعدی"
+                title="اسلاید بعدی"
                 className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-transform opacity-80 md:opacity-0 md:group-hover:opacity-100"
-                aria-label="اسلاید بعدی"
+
             >
                 <ChevronRight className="w-8 h-8 md:w-8 md:h-8 drop-shadow-md md:mr-1" />
             </button>
@@ -110,6 +113,7 @@ export default function Hero() {
                 onClick={nextSlide}
                 className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-transform opacity-80 md:opacity-0 md:group-hover:opacity-100"
                 aria-label="اسلاید قبلی"
+                title="اسلاید قبلی"
             >
                 <ChevronLeft className="w-8 h-8 md:w-8 md:h-8 drop-shadow-md md:ml-1" />
             </button>
@@ -125,6 +129,7 @@ export default function Hero() {
                             : "w-2 h-2 bg-white/50 hover:bg-white/80"
                             }`}
                         aria-label={`برو به اسلاید ${index + 1}`}
+                        title={`اسلاید ${index + 1}`}
                     />
                 ))}
             </div>

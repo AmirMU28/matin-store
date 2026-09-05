@@ -117,7 +117,7 @@ export default async function FeaturedProducts() {
                         href={`/category/${banner.slug}`}
                         className="relative group h-[200px] md:h-[320px] rounded-3xl overflow-hidden bg-secondary/10 block"
                     >
-                        <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105 saturate-[0.85] contrast-[1.1] brightness-[0.9]" />
+                        <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105 saturate-[0.85] contrast-[1.1] brightness-[0.9]" />
                         <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-500"></div>
                         <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 z-10 bg-white/10 backdrop-blur-md border border-white/20 text-white px-5 py-2.5 rounded-full flex items-center justify-center shadow-lg group-hover:bg-white/20 group-hover:border-white/40 transition-transform duration-300">
                             <span className="font-bold text-sm md:text-base tracking-wide drop-shadow-md">

@@ -28,10 +28,10 @@ export default function Footer() {
                     <div className="space-y-3">
                         <h3 className="font-bold text-foreground text-base">دسترسی سریع</h3>
                         <ul className="space-y-2 text-sm text-foreground/70">
-                            <li><Link href="/products" className="hover:text-primary transition-colors">همه محصولات</Link></li>
-                            <li><Link href="/category/bedspreads" className="hover:text-primary transition-colors">روتختی و کاور</Link></li>
-                            <li><Link href="/category/pillows" className="hover:text-primary transition-colors">بالش طبی</Link></li>
-                            <li><Link href="/about" className="hover:text-primary transition-colors">درباره ما</Link></li>
+                            <li><Link href="/products" aria-label="باز کردن صفحه همه محصولات" title="باز کردن صفحه همه محصولات" className="hover:text-primary transition-colors">همه محصولات</Link></li>
+                            <li><Link href="/category/bedspreads" aria-label="باز کردن صفحه روتختی و کاور" title="باز کردن صفحه روتختی و کاور" className="hover:text-primary transition-colors">روتختی و کاور</Link></li>
+                            <li><Link href="/category/pillows" aria-label="باز کردن صفحه بالش طبی" title="باز کردن صفحه بالش طبی" className="hover:text-primary transition-colors">بالش طبی</Link></li>
+                            <li><Link href="/about" aria-label="باز کردن صفحه درباره ما" title="باز کردن صفحه درباره ما" className="hover:text-primary transition-colors">درباره ما</Link></li>
                         </ul>
                     </div>
 
@@ -65,6 +65,8 @@ export default function Footer() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center hover:bg-primary hover:text-white transition-transform duration-300"
+                                aria-label="باز کردن صفحه اینستاگرام"
+                                title="باز کردن صفحه اینستاگرام"
                             >
                                 <i className="fa-brands fa-instagram text-xl"></i>
                             </a>
@@ -86,6 +88,8 @@ export default function Footer() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center hover:bg-primary transition-colors overflow-hidden p-2"
+                                aria-label="باز کردن صفحه روبیکا"
+                                title="باز کردن صفحه روبیکا"
                             >
                                 <img
                                     src="/images/icons/rubika.png"
@@ -99,6 +103,8 @@ export default function Footer() {
                             target="_blank"
                             href="https://trustseal.enamad.ir/?id=7399656&Code=egnrkrmhLezb808snJL85DLlzm4UZDLm"
                             rel="noreferrer"
+                            aria-label="باز کردن صفحه اعتماد الکترونیکی"
+                            title="باز کردن صفحه اعتماد الکترونیکی"
                         >
                             <img
                                 src="/images/enamad.png"
