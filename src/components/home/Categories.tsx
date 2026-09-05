@@ -4,7 +4,7 @@ import Image from "next/image";
 // لیست دسته‌بندی‌های دایره‌ای (آیکون‌ها را باید در پوشه public/images/icons قرار دهی)
 const circleCategories = [
     { id: 1, name: "روتختی", icon: "/images/icons/rotakhti.png", href: "/category/روتختی" },
-    { id: 2, name: "بالش", icon: "/images/icons/balesh.png", href: "/category/بالش" },
+    { id: 2, name: "بالش", icon: "/images/icons/balesh.png", href: "/category/بالش-طبی" },
     { id: 3, name: "شال مبل", icon: "/images/icons/shal.png", href: "/category/شال-مبل" },
     { id: 4, name: "حوله تن پوش", icon: "/images/icons/tanpoosh.png", href: "/category/حوله-تن-پوش" },
     { id: 5, name: "کاور کوسن", icon: "/images/icons/cushion.png", href: "/category/کاور-کوسن" },

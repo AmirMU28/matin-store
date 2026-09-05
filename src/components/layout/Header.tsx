@@ -152,9 +152,11 @@ export default function Header() {
                             </Sheet>
                         </div>
 
-                        <Link href="/" className="flex items-center gap-2">
-                            {/* 🔥 اضافه شدن هاله نوری به لوگوی متن */}
-                            <span className="text-lg font-black text-primary tracking-tighter drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">کالای خواب متین</span>
+                        <Link href="/" className="flex items-center gap-2 shrink-0">
+                            {/* 🔥 اضافه شدن whitespace-nowrap برای جلوگیری از شکستن متن */}
+                            <span className="text-lg font-black text-primary tracking-tighter drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] whitespace-nowrap">
+                                کالای خواب متین
+                            </span>
                         </Link>
                     </div>
 

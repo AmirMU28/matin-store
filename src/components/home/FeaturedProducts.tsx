@@ -3,9 +3,9 @@ import { db } from "@/lib/db";
 import Link from "next/link";
 import Image from "next/image";
 import ProductCard from "@/components/storefront/ProductCard";
-import { Percent } from "lucide-react"; // آیکون درصد برای بخش شگفت‌انگیز
+import { Percent } from "lucide-react";
 
-// کامپوننت کمکی برای تیترهای خط‌دار (استایل هرمدر)
+// کامپوننت کمکی برای تیترهای خط‌دار
 const SectionTitle = ({ title }: { title: string }) => (
     <div className="flex items-center justify-center gap-4 mb-10 md:mb-14">
         <div className="h-px bg-border flex-1 max-w-[60px] md:max-w-[150px]"></div>
@@ -15,7 +15,6 @@ const SectionTitle = ({ title }: { title: string }) => (
 );
 
 export default async function FeaturedProducts() {
-    // 🔥 کوئری جامع برای لود شدن تمام مشخصات و واریانت‌ها جهت استفاده در پاپ‌آپ
     const productInclude = {
         images: true,
         variants: {
@@ -25,7 +24,6 @@ export default async function FeaturedProducts() {
         }
     };
 
-    // ۱. جدیدترین محصولات (۱۰ تا)
     const newProducts = await db.product.findMany({
         where: { isArchived: false },
         orderBy: { createdAt: "desc" },
@@ -33,7 +31,6 @@ export default async function FeaturedProducts() {
         include: productInclude
     });
 
-    // ۲. محصولات تخفیف‌دار (شگفت‌انگیز)
     const discountedProducts = await db.product.findMany({
         where: { isArchived: false, discountPercent: { gt: 0 } },
         orderBy: { discountPercent: "desc" },
@@ -41,7 +38,6 @@ export default async function FeaturedProducts() {
         include: productInclude
     });
 
-    // ۳. پرفروش‌ترین محصولات (بازیابی منطق هوشمندِ خودت با سپر امنیتی)
     let bestSellers: any[] = [];
     try {
         const topOrderItems = await db.orderItem.groupBy({
@@ -64,10 +60,9 @@ export default async function FeaturedProducts() {
             }
         }
     } catch (error) {
-        console.log("جدول سفارشات هنوز خالی است یا ساخته نشده.");
+        console.log("جدول سفارشات هنوز خالی است.");
     }
 
-    // اگر محصول پرفروشی نبود، موقتاً ۱۰ محصول رندوم/قدیمی‌تر را نشان بده تا سایت خالی نماند
     if (bestSellers.length === 0) {
         bestSellers = await db.product.findMany({
             where: { isArchived: false },
@@ -76,7 +71,6 @@ export default async function FeaturedProducts() {
         });
     }
 
-    // ۴. مقالات
     let articles: any[] = [];
     try {
         // @ts-ignore
@@ -88,6 +82,13 @@ export default async function FeaturedProducts() {
         console.log("جدول مقالات هنوز ساخته نشده است.");
     }
 
+    // 🔥 استایل جادویی اسکرول: در موبایل نامرئی، در دسکتاپ یک نوار نازک و شیکِ رنگی
+    const carouselClasses = "flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-6 " +
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden " +
+        "md:[scrollbar-width:thin] md:[&::-webkit-scrollbar]:block md:[&::-webkit-scrollbar]:h-2 " +
+        "md:[&::-webkit-scrollbar-track]:bg-secondary/10 md:[&::-webkit-scrollbar-track]:rounded-full " +
+        "md:[&::-webkit-scrollbar-thumb]:bg-primary/50 md:hover:[&::-webkit-scrollbar-thumb]:bg-primary md:[&::-webkit-scrollbar-thumb]:rounded-full transition-all";
+
     return (
         <div className="container mx-auto px-4 py-8 space-y-20 md:space-y-32 max-w-[1400px]">
 
@@ -95,7 +96,7 @@ export default async function FeaturedProducts() {
             {newProducts.length > 0 && (
                 <section>
                     <SectionTitle title="جدیدترین محصولات" />
-                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className={carouselClasses}>
                         {newProducts.map(p => (
                             <ProductCard key={p.id} product={p} />
                         ))}
@@ -103,32 +104,34 @@ export default async function FeaturedProducts() {
                 </section>
             )}
 
-            {/* سکشن ۲: چهار دسته‌بندی اصلی (بنرهای بزرگ) */}
-            {/* سکشن ۲: چهار دسته‌بندی اصلی (بنرهای بزرگ) */}
+            {/* سکشن ۲: چهار دسته‌بندی اصلی */}
             <section className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                 {[
                     { id: 1, name: "کالکشن روتختی", slug: "روتختی", img: "/images/categories/banner-1.jpg" },
                     { id: 2, name: "حوله‌های تن‌پوش", slug: "حوله-تن-پوش", img: "/images/categories/banner-2.jpg" },
                     { id: 3, name: "انواع پتو و ملحفه", slug: "پتو", img: "/images/categories/banner-3.jpg" },
-                    { id: 4, name: "بالش‌های طبی", slug: "بالش", img: "/images/categories/banner-4.jpg" },
+                    { id: 4, name: "بالش‌های طبی", slug: "بالش-طبی", img: "/images/categories/banner-4.jpg" },
                 ].map((banner) => (
-                    <Link key={banner.id} href={`/category/${banner.slug}`} className="relative group h-[200px] md:h-[320px] rounded-3xl overflow-hidden bg-secondary/10 flex items-center justify-center">
-                        <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
-                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-500"></div>
-                        <div className="relative z-10 bg-background/80 backdrop-blur-sm px-6 py-3 rounded-xl flex items-center gap-3 shadow-lg">
-                            <span className="font-bold text-foreground text-sm md:text-base">{banner.name}</span>
-                            <span className="text-xs bg-primary text-white px-2 py-1 rounded-md">مشاهده</span>
+                    <Link
+                        key={banner.id}
+                        href={`/category/${banner.slug}`}
+                        className="relative group h-[200px] md:h-[320px] rounded-3xl overflow-hidden bg-secondary/10 block"
+                    >
+                        <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105 saturate-[0.85] contrast-[1.1] brightness-[0.9]" />
+                        <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-500"></div>
+                        <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 z-10 bg-white/10 backdrop-blur-md border border-white/20 text-white px-5 py-2.5 rounded-full flex items-center justify-center shadow-lg group-hover:bg-white/20 group-hover:border-white/40 transition-all duration-300">
+                            <span className="font-bold text-sm md:text-base tracking-wide drop-shadow-md">
+                                {banner.name}
+                            </span>
                         </div>
                     </Link>
                 ))}
             </section>
 
-            {/* 🔥 سکشن ۳: پیشنهاد شگفت‌انگیز (فقط در صورت وجود تخفیف) */}
+            {/* سکشن ۳: پیشنهاد شگفت‌انگیز */}
             {discountedProducts.length > 0 && (
                 <section className="bg-red-500/5 dark:bg-red-500/10 border border-red-500/20 rounded-3xl p-6 md:p-10 relative overflow-hidden shadow-sm">
-                    {/* هاله نوری تزئینی در پس‌زمینه */}
                     <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/20 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
-
                     <div className="flex items-center justify-between mb-8 relative z-10">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-red-500 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-red-500/30">
@@ -140,8 +143,7 @@ export default async function FeaturedProducts() {
                             </div>
                         </div>
                     </div>
-
-                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden relative z-10">
+                    <div className={carouselClasses}>
                         {discountedProducts.map(p => (
                             <ProductCard key={p.id} product={p} />
                         ))}
@@ -153,7 +155,7 @@ export default async function FeaturedProducts() {
             {bestSellers.length > 0 && (
                 <section>
                     <SectionTitle title="پرفروش‌ترین محصولات" />
-                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className={carouselClasses}>
                         {bestSellers.map(p => (
                             <ProductCard key={p.id} product={p} />
                         ))}
@@ -165,7 +167,7 @@ export default async function FeaturedProducts() {
             {articles.length > 0 && (
                 <section>
                     <SectionTitle title="مجله دکوراسیون متین" />
-                    <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className={carouselClasses}>
                         {articles.map((article) => (
                             <Link key={article.id} href={`/articles/${article.slug}`} className="w-[260px] md:w-[320px] shrink-0 snap-start group flex flex-col">
                                 <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden mb-4 bg-secondary/10 border border-border/50">
