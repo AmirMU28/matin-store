@@ -4,6 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShoppingBag, Phone, MapPin, Share2, Mail } from "lucide-react";
 
+// کامپوننت اختصاصی اینستاگرام بدون نیاز به هیچ CDN خارجی
+export const InstagramIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
+    <svg
+        className={className}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
+        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+);
 export default function Footer() {
     const pathname = usePathname();
     if (pathname.startsWith("/login") || pathname.startsWith("/register") || pathname.startsWith("/checkout")) {
@@ -68,7 +84,9 @@ export default function Footer() {
                                 aria-label="باز کردن صفحه اینستاگرام"
                                 title="باز کردن صفحه اینستاگرام"
                             >
-                                <i className="fa-brands fa-instagram text-xl"></i>
+                                <i className="text-xl">
+                                    <InstagramIcon />
+                                </i>
                             </a>
 
                             {/*
