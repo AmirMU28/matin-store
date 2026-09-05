@@ -64,7 +64,7 @@ export default function Footer() {
                                 href="https://www.instagram.com/kalayekhab_matin1/"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center hover:bg-primary hover:text-white transition-all duration-300"
+                                className="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center hover:bg-primary hover:text-white transition-transform duration-300"
                             >
                                 <i className="fa-brands fa-instagram text-xl"></i>
                             </a>

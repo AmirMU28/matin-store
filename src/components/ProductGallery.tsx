@@ -42,7 +42,7 @@ export default function ProductGallery({ images, productName }: { images: ImageP
                 {/* دکمه اسکرول به سمت راست */}
                 <button
                     onClick={() => scrollGallery("right")}
-                    className="absolute -right-3 z-10 bg-white/80 hover:bg-white border border-border shadow-md rounded-full p-1.5 text-foreground transition-all backdrop-blur-sm"
+                    className="absolute -right-3 z-10 bg-white/80 hover:bg-white border border-border shadow-md rounded-full p-1.5 text-foreground transition-transform backdrop-blur-sm"
                     aria-label="بعدی"
                 >
                     <ChevronRight className="w-5 h-5" />
@@ -59,7 +59,7 @@ export default function ProductGallery({ images, productName }: { images: ImageP
                             <button
                                 key={img.id}
                                 onClick={() => setActiveImage(img.url)}
-                                className={`relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-xl overflow-hidden border-2 transition-all duration-200 ${isSelected
+                                className={`relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-xl overflow-hidden border-2 transition-transform duration-200 ${isSelected
                                     ? "border-blue-600 ring-4 ring-blue-500/30 scale-95 shadow-md"
                                     : "border-border/60 opacity-70 hover:opacity-100"
                                     }`}
@@ -77,7 +77,7 @@ export default function ProductGallery({ images, productName }: { images: ImageP
                 {/* دکمه اسکرول به سمت چپ */}
                 <button
                     onClick={() => scrollGallery("left")}
-                    className="absolute -left-3 z-10 bg-white/80 hover:bg-white border border-border shadow-md rounded-full p-1.5 text-foreground transition-all backdrop-blur-sm"
+                    className="absolute -left-3 z-10 bg-white/80 hover:bg-white border border-border shadow-md rounded-full p-1.5 text-foreground transition-transform backdrop-blur-sm"
                     aria-label="قبلی"
                 >
                     <ChevronLeft className="w-5 h-5" />

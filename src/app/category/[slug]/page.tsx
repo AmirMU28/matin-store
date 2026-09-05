@@ -71,7 +71,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
             {category.products.length === 0 ? (
                 <div className="text-center py-20 bg-secondary/5 rounded-3xl border border-border/50">
                     <p className="text-foreground/60 text-base mb-6 font-medium">هنوز محصولی در این دسته‌بندی ثبت نشده است.</p>
-                    <Link href="/products" className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-primary/90 transition-all">
+                    <Link href="/products" className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-primary/90 transition-transform">
                         مشاهده همه محصولات <ArrowRight className="w-4 h-4" />
                     </Link>
                 </div>

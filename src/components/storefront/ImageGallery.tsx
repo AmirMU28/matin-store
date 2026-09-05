@@ -28,7 +28,7 @@ export default function ImageGallery({ images, productName }: { images: any[], p
                         <button
                             key={img.id}
                             onClick={() => setSelectedImage(img.url)}
-                            className={`relative w-20 h-20 shrink-0 rounded-2xl overflow-hidden border-2 transition-all ${selectedImage === img.url ? "border-primary opacity-100" : "border-transparent opacity-50 hover:opacity-100"}`}
+                            className={`relative w-20 h-20 shrink-0 rounded-2xl overflow-hidden border-2 transition-transform ${selectedImage === img.url ? "border-primary opacity-100" : "border-transparent opacity-50 hover:opacity-100"}`}
                         >
                             <Image
                                 src={img.url}

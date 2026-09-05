@@ -146,7 +146,7 @@ export default async function EditArticlePage({ params }: Props) {
                 </div>
 
                 <div className="pt-6 border-t border-border/50 flex justify-end">
-                    <Button type="submit" className="h-12 px-10 rounded-2xl font-bold text-sm shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all gap-2">
+                    <Button type="submit" className="h-12 px-10 rounded-2xl font-bold text-sm shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-transform gap-2">
                         <Save className="w-4 h-4" /> ذخیره و بروزرسانی
                     </Button>
                 </div>

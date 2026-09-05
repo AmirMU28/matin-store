@@ -115,7 +115,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                     {currentPage > 1 ? (
                         <Link
                             href={`/products?${searchQuery ? `search=${searchQuery}&` : ""}page=${currentPage - 1}`}
-                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/50 bg-card hover:bg-primary/10 hover:border-primary/30 text-foreground transition-all shadow-sm hover:shadow"
+                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/50 bg-card hover:bg-primary/10 hover:border-primary/30 text-foreground transition-transform shadow-sm hover:shadow"
                         >
                             <ChevronRight className="w-5 h-5" />
                         </Link>
@@ -134,7 +134,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                                 <Link
                                     key={page}
                                     href={`/products?${searchQuery ? `search=${searchQuery}&` : ""}page=${page}`}
-                                    className={`w-10 h-10 flex items-center justify-center rounded-xl text-sm font-bold transition-all ${isActive
+                                    className={`w-10 h-10 flex items-center justify-center rounded-xl text-sm font-bold transition-transform ${isActive
                                         ? "bg-primary text-white shadow-md shadow-primary/30 scale-110"
                                         : "bg-card border border-border/50 hover:border-primary/50 text-foreground/70 hover:bg-secondary/5"
                                         }`}
@@ -149,7 +149,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                     {currentPage < totalPages ? (
                         <Link
                             href={`/products?${searchQuery ? `search=${searchQuery}&` : ""}page=${currentPage + 1}`}
-                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/50 bg-card hover:bg-primary/10 hover:border-primary/30 text-foreground transition-all shadow-sm hover:shadow"
+                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/50 bg-card hover:bg-primary/10 hover:border-primary/30 text-foreground transition-transform shadow-sm hover:shadow"
                         >
                             <ChevronLeft className="w-5 h-5" />
                         </Link>

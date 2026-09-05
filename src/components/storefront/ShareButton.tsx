@@ -40,9 +40,9 @@ export default function ShareButton({ title, text }: ShareButtonProps) {
     return (
         <button
             onClick={handleShare}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${isCopied
-                    ? "bg-green-500/10 text-green-600 border border-green-500/20"
-                    : "bg-secondary/10 text-secondary hover:bg-secondary hover:text-white"
+            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-transform ${isCopied
+                ? "bg-green-500/10 text-green-600 border border-green-500/20"
+                : "bg-secondary/10 text-secondary hover:bg-secondary hover:text-white"
                 }`}
         >
             {isCopied ? (

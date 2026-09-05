@@ -38,7 +38,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     const formatPrice = (price: number) => new Intl.NumberFormat("fa-IR").format(price);
 
     return (
-        <div className="group relative flex flex-col bg-card border border-border/50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300">
+        <div className="group relative flex flex-col bg-card border border-border/50 rounded-2xl overflow-hidden hover:shadow-lg transition-transform duration-300">
 
             {/* ۵. لیبل‌ها (تخفیف و ناموجود) */}
             <div className="absolute top-3 right-3 z-10 flex flex-col gap-2">
@@ -96,7 +96,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 {/* ۸. دکمه افزودن به سبد خرید */}
                 <button
                     disabled={isOutOfStock}
-                    className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 
+                    className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-transform duration-200 
                         ${isOutOfStock
                             ? "bg-secondary text-muted-foreground cursor-not-allowed"
                             : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground active:scale-95"

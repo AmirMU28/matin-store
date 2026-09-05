@@ -76,7 +76,7 @@ export default async function OrdersListPage() {
                             <Link
                                 href={`/dashboard/orders/${order.id}`}
                                 key={order.id}
-                                className="group bg-card border border-border/50 rounded-2xl p-4 sm:p-6 hover:shadow-md hover:border-primary/30 transition-all duration-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                                className="group bg-card border border-border/50 rounded-2xl p-4 sm:p-6 hover:shadow-md hover:border-primary/30 transition-transform duration-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                             >
                                 <div className="space-y-3 flex-1 w-full">
                                     <div className="flex flex-wrap items-center justify-between gap-2">

@@ -71,7 +71,7 @@ export default function Hero() {
                         src={slide.image}
                         alt={slide.title}
                         fill
-                        priority={index === 0}
+                        priority={true}
                         className="object-cover object-center saturate-[0.85] contrast-[1.1] brightness-[0.9]"
                     />
                     <div className="absolute inset-0 bg-black/30"></div>
@@ -88,7 +88,7 @@ export default function Hero() {
                         </div>
                         <Link
                             href={slide.link}
-                            className="border border-white text-white hover:bg-white hover:text-black transition-all duration-500 px-8 py-3 text-sm font-bold tracking-widest backdrop-blur-sm shadow-[0_0_15px_rgba(0,0,0,0.1)]"
+                            className="border border-white text-white hover:bg-white hover:text-black transition-transform duration-500 px-8 py-3 text-sm font-bold tracking-widest backdrop-blur-sm shadow-[0_0_15px_rgba(0,0,0,0.1)]"
                         >
                             {slide.buttonText}
                         </Link>
@@ -99,7 +99,7 @@ export default function Hero() {
             {/* 🔥 دکمه سمت راست: در موبایل بدون بک‌گراند و چسبیده به لبه، در دسکتاپ شیشه‌ای */}
             <button
                 onClick={prevSlide}
-                className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-all opacity-80 md:opacity-0 md:group-hover:opacity-100"
+                className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-transform opacity-80 md:opacity-0 md:group-hover:opacity-100"
                 aria-label="اسلاید بعدی"
             >
                 <ChevronRight className="w-8 h-8 md:w-8 md:h-8 drop-shadow-md md:mr-1" />
@@ -108,7 +108,7 @@ export default function Hero() {
             {/* 🔥 دکمه سمت چپ: در موبایل بدون بک‌گراند و چسبیده به لبه، در دسکتاپ شیشه‌ای */}
             <button
                 onClick={nextSlide}
-                className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-all opacity-80 md:opacity-0 md:group-hover:opacity-100"
+                className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-transform opacity-80 md:opacity-0 md:group-hover:opacity-100"
                 aria-label="اسلاید قبلی"
             >
                 <ChevronLeft className="w-8 h-8 md:w-8 md:h-8 drop-shadow-md md:ml-1" />
@@ -120,7 +120,7 @@ export default function Hero() {
                     <button
                         key={index}
                         onClick={() => setCurrent(index)}
-                        className={`transition-all duration-500 rounded-full ${index === current
+                        className={`transition-transform transition-colors duration-500 rounded-full ${index === current
                             ? "w-8 h-2 bg-white shadow-md"
                             : "w-2 h-2 bg-white/50 hover:bg-white/80"
                             }`}

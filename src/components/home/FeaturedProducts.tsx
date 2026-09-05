@@ -87,7 +87,7 @@ export default async function FeaturedProducts() {
         "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden " +
         "md:[scrollbar-width:thin] md:[&::-webkit-scrollbar]:block md:[&::-webkit-scrollbar]:h-2 " +
         "md:[&::-webkit-scrollbar-track]:bg-secondary/10 md:[&::-webkit-scrollbar-track]:rounded-full " +
-        "md:[&::-webkit-scrollbar-thumb]:bg-primary/50 md:hover:[&::-webkit-scrollbar-thumb]:bg-primary md:[&::-webkit-scrollbar-thumb]:rounded-full transition-all";
+        "md:[&::-webkit-scrollbar-thumb]:bg-primary/50 md:hover:[&::-webkit-scrollbar-thumb]:bg-primary md:[&::-webkit-scrollbar-thumb]:rounded-full transition-transform";
 
     return (
         <div className="container mx-auto px-4 py-8 space-y-20 md:space-y-32 max-w-[1400px]">
@@ -119,7 +119,7 @@ export default async function FeaturedProducts() {
                     >
                         <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105 saturate-[0.85] contrast-[1.1] brightness-[0.9]" />
                         <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-500"></div>
-                        <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 z-10 bg-white/10 backdrop-blur-md border border-white/20 text-white px-5 py-2.5 rounded-full flex items-center justify-center shadow-lg group-hover:bg-white/20 group-hover:border-white/40 transition-all duration-300">
+                        <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 z-10 bg-white/10 backdrop-blur-md border border-white/20 text-white px-5 py-2.5 rounded-full flex items-center justify-center shadow-lg group-hover:bg-white/20 group-hover:border-white/40 transition-transform duration-300">
                             <span className="font-bold text-sm md:text-base tracking-wide drop-shadow-md">
                                 {banner.name}
                             </span>

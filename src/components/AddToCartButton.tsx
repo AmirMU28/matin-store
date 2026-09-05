@@ -46,7 +46,7 @@ export default function AddToCartButton({ product }: AddToCartProps) {
         <Button
             onClick={handleAdd}
             size="lg"
-            className={`w-full sm:w-1/2 h-14 rounded-2xl text-lg font-bold shadow-md transition-all duration-300 ${isAdded
+            className={`w-full sm:w-1/2 h-14 rounded-2xl text-lg font-bold shadow-md transition-transform duration-300 ${isAdded
                 ? "bg-green-500 hover:bg-green-600 text-white shadow-green-500/20"
                 : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20"
                 }`}

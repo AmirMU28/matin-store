@@ -17,9 +17,7 @@ export const metadata: Metadata = {
   title: "کالای خواب متین",
   description: "خرید بهترین روتختی، بالش و لوازم خواب با بالاترین کیفیت",
   // اگر در .env نوشته باشیم INDEX_SITE=false گوگل سایت را نمی‌بیند
-  robots: process.env.INDEX_SITE === "true"
-    ? { index: true, follow: true }
-    : { index: false, follow: false, nocache: true },
+  robots: { index: true, follow: true }
 };
 
 export default function RootLayout({

@@ -89,7 +89,7 @@ export default async function ArticlesPage() {
             {/* گرید مقالات */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {allArticles.map((article) => (
-                    <div key={article.id} className="bg-card rounded-3xl border border-border/50 shadow-sm overflow-hidden flex flex-col group hover:shadow-xl hover:border-primary/50 transition-all duration-300">
+                    <div key={article.id} className="bg-card rounded-3xl border border-border/50 shadow-sm overflow-hidden flex flex-col group hover:shadow-xl hover:border-primary/50 transition-transform duration-300">
 
                         {/* تصویر مقاله */}
                         <div className="relative aspect-[16/9] w-full bg-secondary/5 overflow-hidden flex items-center justify-center">

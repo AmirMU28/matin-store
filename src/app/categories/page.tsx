@@ -24,7 +24,7 @@ export default async function CategoriesPage() {
                         <Link
                             key={category.id}
                             href={`/category/${category.slug}`}
-                            className="relative group h-48 md:h-64 rounded-3xl overflow-hidden flex items-end justify-center pb-6 shadow-sm hover:shadow-xl transition-all duration-300 bg-secondary/10"
+                            className="relative group h-48 md:h-64 rounded-3xl overflow-hidden flex items-end justify-center pb-6 shadow-sm hover:shadow-xl transition-transform duration-300 bg-secondary/10"
                         >
                             {/* ۱. عکس پس‌زمینه که اسمش را مستقیما از slug می‌گیرد */}
                             <div

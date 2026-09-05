@@ -38,7 +38,7 @@ export default function ProductCard({ product }: { product: any }) {
 
                 {/* دکمه خرید سریع (پاپ‌آپ) - در موبایل همیشه پیداست، در دسکتاپ هاور می‌شود */}
                 <Dialog>
-                    <DialogTrigger className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-all duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
+                    <DialogTrigger className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-transform duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
                         <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                     </DialogTrigger>
 

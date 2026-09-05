@@ -44,7 +44,7 @@ export default async function AddressesPage() {
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {addresses.map((addr) => (
-                        <div key={addr.id} className={`bg-card border rounded-2xl p-5 relative transition-all ${addr.isDefault ? 'border-primary shadow-sm' : 'border-border/50 hover:border-primary/50'}`}>
+                        <div key={addr.id} className={`bg-card border rounded-2xl p-5 relative transition-transform ${addr.isDefault ? 'border-primary shadow-sm' : 'border-border/50 hover:border-primary/50'}`}>
 
                             {addr.isDefault && (
                                 <span className="absolute top-4 left-4 flex items-center gap-1 text-[10px] font-bold bg-primary/10 text-primary px-2 py-1 rounded-md">
