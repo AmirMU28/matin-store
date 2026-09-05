@@ -101,11 +101,11 @@ export default function Header() {
                             <Sheet>
                                 {/* 🔥 اضافه شدن هاله نوری به آیکون منوی موبایل */}
                                 <SheetTrigger className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/70 hover:bg-accent/10 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
-                                    <Menu className="h-6 w-6" />
+                                    <Menu className="h-6 w-6" aria-label="باز کردن منو" />
                                 </SheetTrigger>
                                 <SheetContent side="right" className="w-[300px] sm:w-[350px] p-6 overflow-y-auto bg-background/35 backdrop-blur-2xl shadow-2xl">
                                     <div className="flex flex-col gap-8 mt-8">
-                                        <Link href="/" className="text-3xl font-black text-primary tracking-tighter mb-4">
+                                        <Link href="/" className="text-3xl font-black text-primary tracking-tighter mb-4" aria-label="بازگشت به صفحه اصلی">
                                             کالای خواب متین
                                         </Link>
                                         <nav className="flex flex-col gap-4">
@@ -154,7 +154,7 @@ export default function Header() {
 
                         <Link href="/" className="flex items-center gap-2 shrink-0">
                             {/* 🔥 اضافه شدن whitespace-nowrap برای جلوگیری از شکستن متن */}
-                            <span className="text-lg font-black text-primary tracking-tighter drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] whitespace-nowrap">
+                            <span className="text-lg font-black text-primary tracking-tighter drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] whitespace-nowrap" aria-label="بازگشت به صفحه اصلی ">
                                 کالای خواب متین
                             </span>
                         </Link>
@@ -162,10 +162,10 @@ export default function Header() {
 
                     <div className="flex items-center gap-4 md:hidden">
                         {/* 🔥 اضافه شدن هاله نوری به آیکون‌های یوزر و سبد خرید موبایل */}
-                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
+                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" aria-label="باز کردن داشبورد کاربری">
                             <User className="w-6 h-6" />
                         </Link>
-                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
+                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" aria-label="باز کردن سبد خرید">
                             <ShoppingBag className="w-6 h-6" />
                             {isMounted && totalItems > 0 && (
                                 <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-primary text-primary-foreground text-[10px] font-black rounded-full shadow-sm">
@@ -215,10 +215,10 @@ export default function Header() {
 
                     <div className="flex items-center gap-4 shrink-0">
                         {/* 🔥 اضافه شدن هاله نوری به آیکون‌های یوزر و سبد خرید دسکتاپ */}
-                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
+                        <Link href="/dashboard" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" aria-label="باز کردن داشبورد کاربری">
                             <User className="w-6 h-6" />
                         </Link>
-                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
+                        <Link href="/cart" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" aria-label="باز کردن سبد خرید">
                             <ShoppingBag className="w-6 h-6" />
                             {isMounted && totalItems > 0 && (
                                 <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-primary text-primary-foreground text-[10px] font-black rounded-full shadow-sm">
