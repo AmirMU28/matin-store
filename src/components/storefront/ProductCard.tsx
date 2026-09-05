@@ -26,7 +26,7 @@ export default function ProductCard({ product }: { product: any }) {
                     </div>
                 )}
 
-                <Link href={`/products/${product.slug}`} className="block w-full h-full">
+                <Link href={`/products/${product.slug}`} aria-label={`مشاهده جزئیات ${product.name}`} title={`مشاهده جزئیات ${product.name}`} className="block w-full h-full">
                     <Image
                         src={mainImage}
                         alt={`تصویر ${product.name}`}
@@ -38,7 +38,7 @@ export default function ProductCard({ product }: { product: any }) {
 
                 {/* دکمه خرید سریع (پاپ‌آپ) - در موبایل همیشه پیداست، در دسکتاپ هاور می‌شود */}
                 <Dialog>
-                    <DialogTrigger className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-transform duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
+                    <DialogTrigger aria-label="افزودن به سبد خرید" title="افزودن به سبد خرید" className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-transform duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
                         <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                     </DialogTrigger>
 

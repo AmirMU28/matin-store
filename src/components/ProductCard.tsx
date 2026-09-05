@@ -58,7 +58,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             <Link href={`/products/${product.slug}`} className="relative aspect-square overflow-hidden bg-secondary/20">
                 <Image
                     src={mainImage}
-                    alt={product.name}
+                    alt={`تصویر ${product.name}`}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
                     className={`object-cover transition-transform duration-500 group-hover:scale-105 ${isOutOfStock ? "grayscale opacity-70" : ""}`}

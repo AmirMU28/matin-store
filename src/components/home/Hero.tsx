@@ -71,7 +71,7 @@ export default function Hero() {
                         src={slide.image}
                         alt={slide.title}
                         fill
-                        priority={true}
+                        priority={index === 0}
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover object-center saturate-[0.85] contrast-[1.1] brightness-[0.9]"
                     />
