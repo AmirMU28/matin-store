@@ -1,7 +1,8 @@
 import { db } from "@/lib/db"; // اتصال به دیتابیس پستگرس تو
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import ProductCard from "@/components/ProductCard"; // کامپوننت نمایش محصولت
+//import ProductCard from "@/components/ProductCard";  کامپوننت نمایش محصولت
+import ProductCard from "@/components/storefront/ProductCard";
 
 // ۱. تولید اتوماتیک تایتل و توضیحات سئو برای ربات گوگل
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {

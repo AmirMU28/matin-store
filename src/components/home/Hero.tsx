@@ -98,7 +98,7 @@ export default function Hero() {
 
             {/* 🔥 دکمه سمت راست: در موبایل بدون بک‌گراند و چسبیده به لبه، در دسکتاپ شیشه‌ای */}
             <button
-                onClick={nextSlide}
+                onClick={prevSlide}
                 className="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-all opacity-80 md:opacity-0 md:group-hover:opacity-100"
                 aria-label="اسلاید بعدی"
             >
@@ -107,7 +107,7 @@ export default function Hero() {
 
             {/* 🔥 دکمه سمت چپ: در موبایل بدون بک‌گراند و چسبیده به لبه، در دسکتاپ شیشه‌ای */}
             <button
-                onClick={prevSlide}
+                onClick={nextSlide}
                 className="absolute left-0 md:left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-16 md:w-12 md:h-12 flex items-center justify-center md:rounded-full md:bg-white/10 text-white md:backdrop-blur-md md:border border-white/20 hover:bg-white/10 md:hover:bg-white/30 transition-all opacity-80 md:opacity-0 md:group-hover:opacity-100"
                 aria-label="اسلاید قبلی"
             >
@@ -121,8 +121,8 @@ export default function Hero() {
                         key={index}
                         onClick={() => setCurrent(index)}
                         className={`transition-all duration-500 rounded-full ${index === current
-                                ? "w-8 h-2 bg-white shadow-md"
-                                : "w-2 h-2 bg-white/50 hover:bg-white/80"
+                            ? "w-8 h-2 bg-white shadow-md"
+                            : "w-2 h-2 bg-white/50 hover:bg-white/80"
                             }`}
                         aria-label={`برو به اسلاید ${index + 1}`}
                     />

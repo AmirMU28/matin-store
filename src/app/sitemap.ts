@@ -43,31 +43,68 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: route.priority,
     }));
 
-    // 🔥 ۵. تولید لینک‌های اتوماتیک برای Programmatic SEO
-    // این کلمات را بسته به موجودیِ واقعی انبارت تغییر بده
-    const baseKeywords = ["روتختی", "ملحفه", "بالش"];
-    const sizes = ["دونفره", "یکنفره"];
-    const materials = ["نخی", "ساتن", "مخمل"];
+    // 🔥 ۵. تولید لینک‌های اتوماتیک و هوشمند برای Programmatic SEO
+
+    // الف) خواندنِ نام دسته‌بندی‌ها به عنوان کلمات کلیدی پایه
+    const categoryData = await db.category.findMany({ select: { name: true } });
+    const baseKeywords = categoryData.map(c => c.name);
+
+    // ب) خواندن مقادیر سایز و جنس دقیقاً از جدول AttributeOption
+    const sizeOptions = await db.attributeOption.findMany({
+        where: { attribute: { name: "سایز" } },
+        select: { value: true },
+        distinct: ['value']
+    });
+    const sizes = sizeOptions.map(s => s.value);
+
+    const materialOptions = await db.attributeOption.findMany({
+        where: { attribute: { name: "جنس" } },
+        select: { value: true },
+        distinct: ['value']
+    });
+    const materials = materialOptions.map(m => m.value);
 
     const programmaticUrls: MetadataRoute.Sitemap = [];
 
-    // ترکیب ضربدری کلمات برای ساخت صفحات هدفمند
-    baseKeywords.forEach((keyword) => {
-        sizes.forEach((size) => {
-            materials.forEach((material) => {
-                // خروجی مثلاً: روتختی-دونفره-نخی
-                const slug = `${keyword}-${size}-${material}`;
+    // ج) حلقه تودرتو برای ساخت لینک‌ها با سپر امنیتی ضد ۴۰۴
+    for (const keyword of baseKeywords) {
+        for (const size of sizes) {
+            for (const material of materials) {
 
-                programmaticUrls.push({
-                    url: `${baseUrl}/explore/${slug}`,
-                    lastModified: new Date(),
-                    changeFrequency: "weekly" as const,
-                    priority: 0.7, // اولویت متوسط برای صفحات فیلتر
+                // بررسی هوشمند: آیا چنین محصولی واقعاً در دیتابیس وجود دارد؟
+                const productExists = await db.product.count({
+                    where: {
+                        isArchived: false,
+                        // چک می‌کنیم که این کلمات یا در اسم محصول باشند یا در دسته‌بندی و ویژگی‌هایش
+                        category: { name: keyword },
+                        variants: {
+                            some: {
+                                options: {
+                                    some: {
+                                        option: {
+                                            value: { in: [size, material] }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 });
-            });
-        });
-    });
 
+                // فقط اگر محصولی با این مشخصات پیدا شد، لینک را تولید کن
+                if (productExists > 0) {
+                    const slug = `${keyword}-${size}-${material}`;
+
+                    programmaticUrls.push({
+                        url: `${baseUrl}/explore/${encodeURIComponent(slug)}`,
+                        lastModified: new Date(),
+                        changeFrequency: "weekly" as const,
+                        priority: 0.7,
+                    });
+                }
+            }
+        }
+    }
     // ۴. ترکیب همه مسیرها و ارسال به گوگل
     return [...staticRoutes, ...categoryUrls, ...productUrls, ...programmaticUrls];
 }
