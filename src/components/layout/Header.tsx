@@ -61,15 +61,23 @@ export default function Header() {
     };
 
     const renderSearchForm = () => (
-        <form onSubmit={handleSearch} className="relative w-full">
-            <button type="submit" className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors">
-                <Search className="w-full h-full" />
+        <form onSubmit={handleSearch} className="relative w-full" role="search">
+            {/* 🔥 دکمه با قابِ بزرگ‌تر (h-10 w-10) و لیبل‌های مخصوص AI Agent */}
+            <button
+                type="submit"
+                aria-label="شروع جستجو"
+                title="جستجو"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
+            >
+                {/* سایز خود آیکون را اینجا ثابت نگه می‌داریم تا ظاهر سایتت خراب نشود */}
+                <Search className="w-5 h-5" />
             </button>
             <Input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجوی محصول..."
+                aria-label="عبارت جستجوی محصول" // راهنمای متنی برای ربات‌ها
                 className="w-full pr-12 h-11 bg-card border-border/50 focus-visible:ring-primary rounded-full shadow-sm text-sm outline-none"
             />
         </form>
