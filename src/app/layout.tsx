@@ -13,7 +13,7 @@ const vazirmatn = Vazirmatn({
 
 export const metadata: Metadata = {
   // این خط را اضافه کن (اگر دامنه اصلی را خریدی، آدرس آن را جایگزین کن)
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://kalayekhabmatin1.ir"),
   title: "کالای خواب متین",
   description: "خرید بهترین روتختی، بالش و لوازم خواب با بالاترین کیفیت",
   // اگر در .env نوشته باشیم INDEX_SITE=false گوگل سایت را نمی‌بیند
