@@ -124,13 +124,20 @@ export default function Hero() {
                     <button
                         key={index}
                         onClick={() => setCurrent(index)}
-                        className={`transition-transform transition-colors duration-500 rounded-full ${index === current
-                            ? "w-8 h-2 bg-white shadow-md"
-                            : "w-2 h-2 bg-white/50 hover:bg-white/80"
-                            }`}
+                        // 🔥 دکمه نامرئی اما بزرگ برای حل ارور Touch Target (h-10 w-10)
+                        className="w-10 h-10 flex items-center justify-center group focus:outline-none"
                         aria-label={`برو به اسلاید ${index + 1}`}
                         title={`اسلاید ${index + 1}`}
-                    />
+                    >
+                        {/* 🔥 این تگ span فقط کارش نمایشِ نقطه‌ی رنگی است */}
+                        <span
+                            className={`transition-all duration-500 rounded-full ${index === current
+                                    ? "w-8 h-2 bg-white shadow-md"
+                                    // استفاده از group-hover تا وقتی کاربر روی دکمه نامرئی رفت، این نقطه روشن شود
+                                    : "w-2 h-2 bg-white/50 group-hover:bg-white/80"
+                                }`}
+                        />
+                    </button>
                 ))}
             </div>
 
