@@ -1,7 +1,7 @@
 "use client";
 
 import { useCartStore } from "@/store/useCartStore";
-import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, ArrowLeft } from "lucide-react";
+import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Truck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -33,32 +33,55 @@ export default function CartPage() {
     }
 
     const totalSavings = getTotalSavings();
+    const totalPrice = getTotalPrice();
+    // 🔥 تعریف سقف ارسال رایگان (۳ میلیون تومان)
+    const FREE_SHIPPING_THRESHOLD = 3000000;
+    const isFreeShipping = totalPrice >= FREE_SHIPPING_THRESHOLD;
+    const remainingForFreeShipping = FREE_SHIPPING_THRESHOLD - totalPrice;
 
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-            <div className="flex items-center gap-3 mb-8">
+            <div className="flex items-center gap-3 mb-6">
                 <ShoppingBag className="w-8 h-8 text-primary" />
                 <h1 className="text-2xl md:text-3xl font-black text-foreground">سبد خرید</h1>
+            </div>
+
+            {/* 🔥 بنر داینامیکِ ارسال رایگان */}
+            <div className={`mb-8 p-4 rounded-2xl border flex items-center gap-3 transition-colors ${isFreeShipping
+                    ? "bg-green-500/10 border-green-500/20 text-green-700 dark:text-green-400"
+                    : "bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-400"
+                }`}>
+                <div className={`p-2 rounded-full ${isFreeShipping ? "bg-green-500/20" : "bg-blue-500/20"}`}>
+                    <Truck className="w-5 h-5" />
+                </div>
+                <div className="flex flex-col">
+                    <span className="font-bold text-sm md:text-base">
+                        {isFreeShipping
+                            ? "🎉 تبریک! سفارش شما مشمول ارسال رایگان شد."
+                            : "سفارش‌های بالای ۳ میلیون تومان، ارسال رایگان!"}
+                    </span>
+                    {!isFreeShipping && (
+                        <span className="text-xs md:text-sm font-medium opacity-80 mt-1">
+                            فقط {remainingForFreeShipping.toLocaleString("fa-IR")} تومان دیگر تا ارسال رایگان فاصله دارید.
+                        </span>
+                    )}
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* لیست محصولات */}
                 <div className="lg:col-span-2 space-y-4">
                     {items.map((item) => {
-                        // محاسبه دقیق قیمت‌ها برای نمایش در ردیف پایین کارت
                         const itemTotalPrice = item.price * item.quantity;
                         const itemOriginalTotalPrice = item.originalPrice * item.quantity;
                         const itemTotalDiscount = itemOriginalTotalPrice - itemTotalPrice;
 
                         return (
                             <div key={item.id} className="bg-card p-4 sm:p-5 rounded-3xl border border-border/50 shadow-sm flex flex-col gap-4 hover:border-primary/30 transition-colors">
-
                                 {/* بخش بالا: عکس و مشخصات */}
                                 <div className="flex gap-4 items-start">
-                                    {/* عکس محصول در سمت راست */}
                                     <div className="w-24 h-24 sm:w-28 sm:h-28 bg-secondary/5 rounded-2xl overflow-hidden shrink-0 border border-border/50 relative">
                                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                                        {/* بج طلایی/قرمز تخفیف روی عکس */}
                                         {item.discountPercent > 0 && (
                                             <span className="absolute top-2 right-2 bg-red-500 text-white text-[10px] font-black px-2 py-1 rounded-lg shadow-sm">
                                                 {item.discountPercent}٪
@@ -66,7 +89,6 @@ export default function CartPage() {
                                         )}
                                     </div>
 
-                                    {/* مشخصات محصول */}
                                     <div className="flex-1 flex flex-col pt-1 sm:pt-2">
                                         <h3 className="font-bold text-sm sm:text-base text-foreground leading-loose line-clamp-2">
                                             {item.name}
@@ -79,15 +101,11 @@ export default function CartPage() {
                                     </div>
                                 </div>
 
-                                {/* خط جداکننده محو */}
                                 <div className="w-full h-px bg-border/40"></div>
 
-                                {/* بخش پایین: کنترل تعداد و قیمت نهایی */}
+                                {/* بخش پایین: کنترل تعداد و قیمت */}
                                 <div className="flex items-end justify-between">
-
-                                    {/* کنترل تعداد (چیدمان استاندارد RTL) */}
                                     <div className="flex items-center bg-background border border-border/60 rounded-2xl overflow-hidden h-10 sm:h-11 shadow-sm">
-                                        {/* دکمه پلاس (افزایش) - سمت راست */}
                                         <button
                                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                                             disabled={item.quantity >= item.stock}
@@ -95,13 +113,9 @@ export default function CartPage() {
                                         >
                                             <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
                                         </button>
-
-                                        {/* عدد وسط */}
                                         <span className="w-6 sm:w-8 text-center font-black text-sm sm:text-base select-none mt-1">
                                             {item.quantity}
                                         </span>
-
-                                        {/* دکمه ماینوس / سطل زباله - سمت چپ */}
                                         {item.quantity === 1 ? (
                                             <button
                                                 onClick={() => removeItem(item.id)}
@@ -119,7 +133,6 @@ export default function CartPage() {
                                         )}
                                     </div>
 
-                                    {/* قیمت */}
                                     <div className="flex flex-col items-end gap-1">
                                         {item.discountPercent > 0 && (
                                             <span className="text-[10px] sm:text-xs text-red-500 font-bold">
@@ -131,14 +144,13 @@ export default function CartPage() {
                                             <span className="text-[10px] sm:text-xs font-normal text-foreground/60">تومان</span>
                                         </div>
                                     </div>
-
                                 </div>
                             </div>
                         );
                     })}
                 </div>
 
-                {/* فاکتور و پرداخت (ستون سمت چپ در دسکتاپ) */}
+                {/* فاکتور و پرداخت */}
                 <div className="lg:col-span-1">
                     <div className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm sticky top-24 space-y-6">
                         <h2 className="text-lg font-black border-b border-border/50 pb-4">خلاصه سفارش</h2>
@@ -156,16 +168,19 @@ export default function CartPage() {
                                 </div>
                             )}
 
+                            {/* 🔥 نمایش وضعیت هزینه ارسال در فاکتور */}
                             <div className="flex items-center justify-between text-foreground/70">
                                 <span>هزینه ارسال:</span>
-                                <span className="font-bold">وابسته به آدرس</span>
+                                <span className={`font-bold ${isFreeShipping ? "text-green-600 dark:text-green-400" : ""}`}>
+                                    {isFreeShipping ? "رایگان" : "پس کرایه (تیپاکس)"}
+                                </span>
                             </div>
                         </div>
 
                         <div className="pt-4 border-t border-border/50 flex items-center justify-between">
                             <span className="font-bold">مبلغ قابل پرداخت:</span>
                             <span className="text-xl font-black text-primary">
-                                {getTotalPrice().toLocaleString("fa-IR")} <span className="text-xs font-normal text-foreground">تومان</span>
+                                {totalPrice.toLocaleString("fa-IR")} <span className="text-xs font-normal text-foreground">تومان</span>
                             </span>
                         </div>
 
