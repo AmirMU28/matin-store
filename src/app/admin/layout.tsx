@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, Tags, Package, ShoppingCart, FileText, ArrowRight } from "lucide-react";
+import { LayoutDashboard, Tags, Package, ShoppingCart, FileText, ArrowRight, MessageSquare } from "lucide-react";
 
 export default async function AdminLayout({
     children,
@@ -45,6 +45,10 @@ export default async function AdminLayout({
                         <FileText className="w-4 h-4" />
                         مقالات وبلاگ
                     </Link>
+                    <Link href="/admin/reviews" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                        <MessageSquare className="w-4 h-4" />
+                        نظرات
+                    </Link>
                 </nav>
             </div>
 
@@ -82,6 +86,10 @@ export default async function AdminLayout({
                             <Link href="/admin/articles" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
                                 <FileText className="w-5 h-5 ml-3" />
                                 مقالات وبلاگ
+                            </Link>
+                            <Link href="/admin/reviews" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                                <MessageSquare className="w-5 h-5 ml-3" />
+                                مدیریت نظرات
                             </Link>
                         </nav>
 

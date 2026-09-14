@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import ImageGallery from "@/components/storefront/ImageGallery";
 import VariantSelector from "@/components/storefront/VariantSelector";
 import { Metadata } from "next";
+import ProductReviews from "@/components/storefront/ProductReviews";
 
 type Props = {
     params: Promise<{ slug: string }>;
@@ -146,6 +147,18 @@ export default async function ProductDetailPage({ params }: Props) {
                     </div>
                 </div>
             </div>
-        </div>
+            {/* سکشن نظرات و پرسش و پاسخ */}
+            <div className="mt-16 md:mt-24">
+                <div className="flex items-center gap-4 mb-8 border-b border-border/50 pb-4">
+                    <h2 className="text-2xl font-black text-foreground">نظرات کاربران</h2>
+                    <span className="bg-primary/10 text-primary text-xs font-bold px-3 py-1 rounded-full">
+                        پرسش و پاسخ
+                    </span>
+                </div>
+                {/* این کامپوننت را در مرحله بعد با هم می‌سازیم */}
+                <ProductReviews productId={product.id} />
+            </div>
+        </div> // این دیو اصلی صفحه است که قبلا داشتی
+
     );
 }

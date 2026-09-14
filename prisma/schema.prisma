@@ -202,20 +202,29 @@ model Article {
 // ==========================================
 // 5. Reviews (Stubbed for future logic)
 // ==========================================
+// ==========================================
+// 5. Reviews & Replies System
+// ==========================================
 model Review {
   id         String   @id @default(cuid())
   productId  String
   userId     String
-  rating     Int      @default(5)
+  rating     Int      @default(5) // برای ریپلای‌ها می‌توانیم این را نادیده بگیریم
   comment    String   @db.Text
   isApproved Boolean  @default(false)
   createdAt  DateTime @default(now())
+
+  // 🔥 موتورِ ریپلای (اتصال یک نظر به نظر مرجع)
+  parentId String?
+  parent   Review?  @relation("ReviewReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Review[] @relation("ReviewReplies")
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([productId])
   @@index([userId])
+  @@index([parentId]) // ایندکس حیاتی برای جلوگیری از کند شدن دیتابیس در زمان لود پاسخ‌ها
 }
 
 // ==========================================

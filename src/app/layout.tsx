@@ -3,6 +3,7 @@ import { Vazirmatn } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer"; // ایمپورت فوتر جدید
+import AuthProvider from "@/components/AuthProvider";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic"], // ساب‌ست لاتین را حذف کردیم چون فونت پیش‌فرض سیستم برای انگلیسی کافیست
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://kalayekhabmatin1.ir"),
   title: "کالای خواب متین",
   description: "خرید بهترین روتختی، بالش و لوازم خواب با بالاترین کیفیت",
-  // اگر در .env نوشته باشیم INDEX_SITE=false گوگل سایت را نمی‌بیند
   robots: { index: true, follow: true }
 };
 
@@ -32,13 +32,15 @@ export default function RootLayout({
       </head>
       <body className={`${vazirmatn.variable} font-sans flex flex-col min-h-screen`}>
         {/* هدر سایت که در تمام صفحات ثابت است */}
-        <Header />
+        <AuthProvider>
+          <Header />
 
-        {/* محتوای متغیر هر صفحه */}
-        <div className="flex-1">
-          {children}
-        </div>
-        <Footer />
+          {/* محتوای متغیر هر صفحه */}
+          <div className="flex-1">
+            {children}
+          </div>
+          <Footer />
+        </AuthProvider>
       </body>
     </html>
   );
