@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
     // آدرس اصلی سایت را می‌گیریم
-    const baseUrl = process.env.NEXTAUTH_URL || "https://kalayekhabmatin1.ir";
+    const baseUrl = process.env.NEXTAUTH_URL || "https://matinhomee.ir";
 
     return {
         rules: {

@@ -4,7 +4,7 @@ import { MetadataRoute } from "next";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const baseUrl = process.env.NEXTAUTH_URL || "https://kalayekhabmatin1.ir";
+    const baseUrl = process.env.NEXTAUTH_URL || "https://matinhomee.ir";
 
     // ۱. استخراج تمام محصولات
     const products = await db.product.findMany({

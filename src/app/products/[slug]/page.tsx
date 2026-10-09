@@ -40,12 +40,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         description: seoDesc,
         // ۲. تگ Canonical برای جلوگیری از محتوای تکراری
         alternates: {
-            canonical: `https://kalayekhabmatin1.ir/products/${product.slug}`,
+            canonical: `https://matinhomee.ir/products/${product.slug}`,
         },
         openGraph: {
             title: seoTitle,
             description: seoDesc,
-            url: `https://kalayekhabmatin1.ir/products/${product.slug}`,
+            url: `https://matinhomee.ir/products/${product.slug}`,
             siteName: 'کالای خواب متین',
             images: [
                 {
@@ -97,7 +97,7 @@ export default async function ProductDetailPage({ params }: Props) {
         "sku": product.variants?.[0]?.sku || product.id, // 🌟 عالی: گوگل عاشق SKU است
         "offers": {
             "@type": "Offer",
-            "url": `https://kalayekhabmatin1.ir/products/${product.slug}`,
+            "url": `https://matinhomee.ir/products/${product.slug}`,
             "priceCurrency": "IRR", // ⚠️ اصلاح حیاتی: ربات گوگل فقط ریال (IRR) را می‌فهمد
             "price": product.basePrice * 10, // ⚠️ اصلاح حیاتی: چون واحد IRR شد، قیمت پایه تومانت باید ضربدر 10 شود
             "availability": product.stock > 0

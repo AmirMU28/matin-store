@@ -14,7 +14,7 @@ const vazirmatn = Vazirmatn({
 
 export const metadata: Metadata = {
   // این خط را اضافه کن (اگر دامنه اصلی را خریدی، آدرس آن را جایگزین کن)
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://kalayekhabmatin1.ir"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://matin1.ir"),
   title: "کالای خواب متین",
   description: "خرید بهترین روتختی، بالش و لوازم خواب با بالاترین کیفیت",
   robots: { index: true, follow: true }
