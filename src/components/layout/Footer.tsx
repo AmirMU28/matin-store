@@ -116,20 +116,12 @@ export default function Footer() {
                                 />
                             </a>
                         </div>
-                        <a
-                            referrerPolicy="origin"
-                            target="_blank"
-                            href="https://trustseal.enamad.ir/?id=7399656&Code=egnrkrmhLezb808snJL85DLlzm4UZDLm"
-                            rel="noreferrer"
-                            aria-label="باز کردن صفحه اعتماد الکترونیکی"
-                            title="باز کردن صفحه اعتماد الکترونیکی"
-                        >
-                            <img
-                                src="/images/enamad.png"
-                                alt="نماد اعتماد الکترونیکی"
-                                style={{ cursor: 'pointer', width: '100px', height: 'auto' }}
-                            />
-                        </a>
+                        {/* ای‌نماد */}
+                        <div
+                            dangerouslySetInnerHTML={{
+                            __html: `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8049923&Code=DSSXB39mitviFtt3s7lyG6ryU0iMMMHI'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8049923&Code=DSSXB39mitviFtt3s7lyG6ryU0iMMMHI' alt='' style='cursor:pointer' code='DSSXB39mitviFtt3s7lyG6ryU0iMMMHI'></a>`,
+                            }}
+                        />
                     </div>
 
                 </div>
