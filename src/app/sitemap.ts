@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: "", priority: 1.0 },
         { url: "/categories", priority: 0.9 },
         { url: "/products", priority: 0.8 },
-        { url: "/cart", priority: 0.5 },
+        { url: "/articles", priority: 0.5 },
     ].map((route) => ({
         url: `${baseUrl}${route.url}`,
         lastModified: new Date(),

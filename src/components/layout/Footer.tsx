@@ -119,7 +119,7 @@ export default function Footer() {
                         {/* ای‌نماد */}
                         <div
                             dangerouslySetInnerHTML={{
-                            __html: `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8049923&Code=DSSXB39mitviFtt3s7lyG6ryU0iMMMHI'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8049923&Code=DSSXB39mitviFtt3s7lyG6ryU0iMMMHI' alt='' style='cursor:pointer' code='DSSXB39mitviFtt3s7lyG6ryU0iMMMHI'></a>`,
+                                __html: `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8119640&Code=C1Vw3SZrlF0Y0A32vNYfnfcBx8f9AYiP'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8119640&Code=C1Vw3SZrlF0Y0A32vNYfnfcBx8f9AYiP' alt='logo enamad'  style='cursor:pointer' code='C1Vw3SZrlF0Y0A32vNYfnfcBx8f9AYiP' loading="lazy" decoding="async" aria-label='ای‌نماد'></a>`,
                             }}
                         />
                     </div>
@@ -127,7 +127,7 @@ export default function Footer() {
                 </div>
 
                 {/* خط پایین و کپی‌رایت */}
-                <div className="pt-6 border-t border-border/40 text-center text-xs text-foreground/50">
+                <div className="pt-6 border-t border-border/40 text-center text-xs text-foreground/90">
                     تمامی حقوق این وب‌سایت برای فروشگاه کالای خواب متین محفوظ است.
                 </div>
             </div>
