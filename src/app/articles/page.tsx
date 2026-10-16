@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BookOpen, Calendar, ArrowLeft, Clock } from "lucide-react";
 import { Metadata } from "next";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
     title: "مجله سلامت و خواب | کالای خواب متین",
