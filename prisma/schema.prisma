@@ -189,13 +189,13 @@ model Article {
   title       String
   slug        String   @unique
   content     String   @db.Text // محتوای اصلی (HTML یا Markdown)
+  image       String? // 🔥 آدرس تصویر جلد مقاله
   metaTitle   String?
   metaDesc    String?  @db.Text
   isPublished Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  // 🔥 اضافه شد: فوق‌العاده حیاتی برای صفحه مقالات (ترکیب شرط انتشار و زمان)
   @@index([isPublished, createdAt])
 }
 

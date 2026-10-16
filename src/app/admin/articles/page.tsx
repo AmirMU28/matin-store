@@ -5,9 +5,11 @@ import { FileText, Plus, Trash2, Edit, CheckCircle, XCircle, Clock } from "lucid
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import ArticleImageUploader from "@/components/admin/ArticleImageUploader";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export default async function AdminArticlesPage() {
-    // دریافت مقالات و مرتب‌سازی بر اساس زمان (اولویت با جدیدترین‌ها و زمان‌بندی‌شده‌ها)
     const articles = await db.article.findMany({
         orderBy: { createdAt: "desc" }
     });
@@ -16,28 +18,51 @@ export default async function AdminArticlesPage() {
 
     async function createArticle(formData: FormData) {
         "use server";
-        const title = formData.get("title") as string;
+        // 🔥 لایه امنیتی ادمین
+        const session = await getServerSession(authOptions);
+        if (!session?.user || session.user.role !== "ADMIN") {
+            throw new Error("دسترسی غیرمجاز!");
+        }
+
+        const title = (formData.get("title") as string)?.trim();
         const content = formData.get("content") as string;
+        const image = (formData.get("image") as string) || null;
         const isPublished = formData.get("isPublished") === "on";
-        const slug = title.replace(/\s+/g, '-').toLowerCase() + "-" + Math.floor(Math.random() * 10000);
+
+        // ساخت اسلاگ استاندارد (حذف علائم نگارشی مشکل‌ساز در URL)
+        const cleanSlugBase = title
+            .replace(/[^\u0600-\u06FFa-zA-Z0-9\s-]/g, "")
+            .replace(/\s+/g, "-")
+            .toLowerCase();
+        const slug = `${cleanSlugBase}-${Math.floor(1000 + Math.random() * 9000)}`;
 
         await db.article.create({
             data: {
                 title,
                 slug,
                 content: content || "محتوای مقاله در اینجا قرار می‌گیرد...",
+                image,
                 isPublished
             }
         });
 
         revalidatePath("/admin/articles");
+        revalidatePath("/articles");
     }
 
     async function deleteArticle(formData: FormData) {
         "use server";
+        // 🔥 لایه امنیتی ادمین
+        const session = await getServerSession(authOptions);
+        if (!session?.user || session.user.role !== "ADMIN") {
+            throw new Error("دسترسی غیرمجاز!");
+        }
+
         const id = formData.get("id") as string;
         await db.article.delete({ where: { id } });
+
         revalidatePath("/admin/articles");
+        revalidatePath("/articles");
     }
 
     return (
@@ -48,14 +73,16 @@ export default async function AdminArticlesPage() {
             </div>
 
             {/* فرم سریع افزودن مقاله */}
-            <form action={createArticle} className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-4">
-                <h2 className="font-bold text-sm text-foreground">ایجاد مقاله سریع</h2>
-                <div className="grid grid-cols-1 gap-4">
+            <form action={createArticle} className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-5">
+                <h2 className="font-bold text-sm text-foreground">ایجاد مقاله جدید</h2>
+                <div className="grid grid-cols-1 gap-5">
                     <Input name="title" placeholder="عنوان مقاله (مثلاً: ۵ نکته برای انتخاب روتختی)" required className="h-12 bg-background" />
-                    <RichTextEditor
-                        name="content"
-                        defaultValue=""
-                    />
+
+                    {/* آپلودر تصویر جلد */}
+                    <ArticleImageUploader />
+
+                    <RichTextEditor name="content" defaultValue="" />
+
                     <div className="flex items-center gap-2">
                         <input type="checkbox" name="isPublished" defaultChecked id="newPub" className="accent-primary w-4 h-4 cursor-pointer" />
                         <label htmlFor="newPub" className="text-xs font-bold text-foreground/70 cursor-pointer">انتشار مستقیم (تیک را بردارید تا پیش‌نویس شود)</label>
@@ -73,29 +100,38 @@ export default async function AdminArticlesPage() {
                 {articles.map((article) => {
                     const isFuture = new Date(article.createdAt) > now;
                     return (
-                        <div key={article.id} className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="space-y-2">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <FileText className="w-4 h-4 text-primary" />
-                                    <h3 className="font-black text-sm text-foreground">{article.title}</h3>
-
-                                    {/* وضعیت انتشار / پیش‌نویس / زمان‌بندی شده */}
-                                    {!article.isPublished ? (
-                                        <span className="bg-yellow-500/10 text-yellow-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                                            <XCircle className="w-3 h-3" /> پیش‌نویس
-                                        </span>
-                                    ) : isFuture ? (
-                                        <span className="bg-blue-500/10 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                                            <Clock className="w-3 h-3" /> زمان‌بندی شده برای آینده
-                                        </span>
+                        <div key={article.id} className="bg-card p-5 rounded-3xl border border-border/50 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                                {/* پیش‌نمایش کوچک عکس جلد در لیست ادمین */}
+                                <div className="w-16 h-16 rounded-2xl bg-secondary/10 overflow-hidden shrink-0 border border-border/50 flex items-center justify-center">
+                                    {article.image ? (
+                                        <img src={article.image} alt={article.title} className="w-full h-full object-cover" />
                                     ) : (
-                                        <span className="bg-green-500/10 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                                            <CheckCircle className="w-3 h-3" /> منتشر شده
-                                        </span>
+                                        <FileText className="w-6 h-6 text-primary/40" />
                                     )}
                                 </div>
-                                <div className="text-[10px] text-foreground/50 flex gap-4">
-                                    <span>تاریخ/اولویت: {new Date(article.createdAt).toLocaleString("fa-IR")}</span>
+
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <h3 className="font-black text-sm text-foreground">{article.title}</h3>
+
+                                        {!article.isPublished ? (
+                                            <span className="bg-yellow-500/10 text-yellow-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                <XCircle className="w-3 h-3" /> پیش‌نویس
+                                            </span>
+                                        ) : isFuture ? (
+                                            <span className="bg-blue-500/10 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                <Clock className="w-3 h-3" /> زمان‌بندی شده برای آینده
+                                            </span>
+                                        ) : (
+                                            <span className="bg-green-500/10 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                <CheckCircle className="w-3 h-3" /> منتشر شده
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="text-[10px] text-foreground/50 flex gap-4">
+                                        <span>تاریخ/اولویت: {new Date(article.createdAt).toLocaleString("fa-IR")}</span>
+                                    </div>
                                 </div>
                             </div>
 

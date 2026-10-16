@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FileText, ArrowRight, Save, CalendarClock, Link as LinkIcon } from "lucide-react";
+import { FileText, ArrowRight, Save, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import ArticleImageUploader from "@/components/admin/ArticleImageUploader";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
@@ -22,39 +23,40 @@ export default async function EditArticlePage({ params }: Props) {
 
     async function updateArticle(formData: FormData) {
         "use server";
-        // 🔥 لایه امنیتی نفوذناپذیر (همین ۴ خط)
         const session = await getServerSession(authOptions);
         if (!session?.user || session.user.role !== "ADMIN") {
             throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
         }
-        const title = formData.get("title") as string;
+
+        const title = (formData.get("title") as string)?.trim();
         const content = formData.get("content") as string;
+        const image = (formData.get("image") as string) || null;
         const metaTitle = formData.get("metaTitle") as string;
         const metaDesc = formData.get("metaDesc") as string;
         const isPublished = formData.get("isPublished") === "on";
         const publishDate = formData.get("publishDate") as string;
 
-        // تبدیل تاریخِ ورودی به آبجکت Date برای زمان‌بندی و اولویت‌بندی
         const parsedDate = publishDate ? new Date(publishDate) : new Date();
 
-        await db.article.update({
+        const updated = await db.article.update({
             where: { id: resolvedParams.id },
             data: {
                 title,
                 content,
+                image,
                 metaTitle,
                 metaDesc,
                 isPublished,
-                createdAt: parsedDate // آپدیت زمان برای زمان‌بندی و تغییر ترتیب نمایش
+                createdAt: parsedDate
             }
         });
 
         revalidatePath("/admin/articles");
+        revalidatePath("/articles");
+        revalidatePath(`/articles/${updated.slug}`);
         redirect("/admin/articles");
     }
 
-    // فرمت کردن تاریخ برای Input نوع datetime-local (نیاز به فرمت YYYY-MM-DDThh:mm دارد)
-    // برای جلوگیری از ارور تایم‌زون، ایزواسترینگ را دستکاری می‌کنیم
     const localDateStr = new Date(new Date(article.createdAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
     return (
@@ -71,9 +73,8 @@ export default async function EditArticlePage({ params }: Props) {
             </div>
 
             <form action={updateArticle} className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
-
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {/* ستون اصلی: محتوا */}
+                    {/* ستون اصلی: محتوا و عکس جلد */}
                     <div className="md:col-span-2 space-y-6">
                         <div className="space-y-2">
                             <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
@@ -82,13 +83,15 @@ export default async function EditArticlePage({ params }: Props) {
                             <Input name="title" defaultValue={article.title} required className="h-12 bg-background font-bold text-lg" />
                         </div>
 
+                        {/* 🔥 آپلودر و ویرایشگر عکس جلد */}
+                        <ArticleImageUploader defaultValue={article.image} />
+
                         <div className="space-y-2">
                             <label className="text-xs font-bold text-foreground/70">متن مقاله (Markdown یا HTML مجاز است)</label>
                             <RichTextEditor
                                 name="content"
                                 defaultValue={article.content || ""}
                             />
-                            <p className="text-[10px] text-foreground/50">برای افزودن تصویر در متن، آدرس تصویر را به این شکل قرار دهید: <code className="bg-secondary/10 px-1 py-0.5 rounded text-secondary">&lt;img src="/images/your-image.jpg" /&gt;</code></p>
                         </div>
                     </div>
 
