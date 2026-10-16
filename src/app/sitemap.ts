@@ -8,6 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // ۱. استخراج تمام محصولات
     const products = await db.product.findMany({
+        where: { isArchived: false },
         select: { slug: true, updatedAt: true },
     });
 
@@ -30,12 +31,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.9,
     }));
 
-    // ۳. مسیرهای ثابت و اصلی سایت
+    // ۳. 🔥 استخراج تمام مقالات منتشر شده (اضافه شده از بخش جدید وبلاگ)
+    const articles = await db.article.findMany({
+        where: {
+            isPublished: true,
+            createdAt: { lte: new Date() },
+        },
+        select: { slug: true, updatedAt: true },
+    });
+
+    const articleUrls = articles.map((article) => ({
+        url: `${baseUrl}/articles/${article.slug}`,
+        lastModified: article.updatedAt,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+    }));
+
+    // ۴. مسیرهای ثابت و اصلی سایت
     const staticRoutes = [
         { url: "", priority: 1.0 },
         { url: "/categories", priority: 0.9 },
         { url: "/products", priority: 0.8 },
-        { url: "/articles", priority: 0.5 },
+        { url: "/articles", priority: 0.8 }, // اولویت بالا برای صفحه اصلی مقالات
     ].map((route) => ({
         url: `${baseUrl}${route.url}`,
         lastModified: new Date(),
@@ -43,13 +60,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: route.priority,
     }));
 
-    // 🔥 ۵. تولید لینک‌های اتوماتیک و هوشمند برای Programmatic SEO
-
-    // الف) خواندنِ نام دسته‌بندی‌ها به عنوان کلمات کلیدی پایه
+    // ۵. تولید لینک‌های اتوماتیک و هوشمند برای Programmatic SEO
     const categoryData = await db.category.findMany({ select: { name: true } });
     const baseKeywords = categoryData.map(c => c.name);
 
-    // ب) خواندن مقادیر سایز و جنس دقیقاً از جدول AttributeOption
     const sizeOptions = await db.attributeOption.findMany({
         where: { attribute: { name: "سایز" } },
         select: { value: true },
@@ -66,16 +80,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const programmaticUrls: MetadataRoute.Sitemap = [];
 
-    // ج) حلقه تودرتو برای ساخت لینک‌ها با سپر امنیتی ضد ۴۰۴
+    // حلقه بررسی و تولید لینک‌های برنامه‌نویسی‌شده با بهینه‌سازی پرفورمنس
     for (const keyword of baseKeywords) {
         for (const size of sizes) {
             for (const material of materials) {
-
-                // بررسی هوشمند: آیا چنین محصولی واقعاً در دیتابیس وجود دارد؟
                 const productExists = await db.product.count({
                     where: {
                         isArchived: false,
-                        // چک می‌کنیم که این کلمات یا در اسم محصول باشند یا در دسته‌بندی و ویژگی‌هایش
                         category: { name: keyword },
                         variants: {
                             some: {
@@ -91,20 +102,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                     }
                 });
 
-                // فقط اگر محصولی با این مشخصات پیدا شد، لینک را تولید کن
                 if (productExists > 0) {
                     const slug = `${keyword}-${size}-${material}`;
-
                     programmaticUrls.push({
                         url: `${baseUrl}/explore/${encodeURIComponent(slug)}`,
                         lastModified: new Date(),
                         changeFrequency: "weekly" as const,
-                        priority: 0.7,
+                        priority: 0.6,
                     });
                 }
             }
         }
     }
-    // ۴. ترکیب همه مسیرها و ارسال به گوگل
-    return [...staticRoutes, ...categoryUrls, ...productUrls, ...programmaticUrls];
+
+    // ۶. ترکیب همه مسیرها (ثابت، دسته‌بندی‌ها، محصولات، مقالات و سئوی برنامه‌نویسی‌شده)
+    return [
+        ...staticRoutes,
+        ...categoryUrls,
+        ...productUrls,
+        ...articleUrls,
+        ...programmaticUrls
+    ];
 }
