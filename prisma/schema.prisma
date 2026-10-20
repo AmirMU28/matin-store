@@ -24,7 +24,7 @@ model User {
   phoneNumber  String   @unique
   email        String?  @unique
   name         String?
-  passwordHash String
+  passwordHash String?
   role         UserRole @default(USER)
 
   createdAt DateTime @default(now())
@@ -35,6 +35,17 @@ model User {
   addresses Address[]
 
   @@index([phoneNumber]) // عالی برای لاگین سریع
+}
+
+model OtpCode {
+  id          String   @id @default(cuid())
+  phoneNumber String
+  code        String
+  expiresAt   DateTime
+  isUsed      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([phoneNumber])
 }
 
 // ==========================================

@@ -171,7 +171,7 @@ export default async function FeaturedProducts() {
                         {articles.map((article) => (
                             <Link key={article.id} href={`/articles/${article.slug}`} className="w-[260px] md:w-[320px] shrink-0 snap-start group flex flex-col">
                                 <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden mb-4 bg-secondary/10 border border-border/50">
-                                    <Image src={article.imageUrl || "/images/matin-logo.png"} alt={article.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                                    <Image src={article.image || "/images/matin-logo.png"} alt={article.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
                                 </div>
                                 <h3 className="font-black text-sm md:text-base text-foreground line-clamp-2 leading-relaxed group-hover:text-primary transition-colors px-1">
                                     {article.title}
