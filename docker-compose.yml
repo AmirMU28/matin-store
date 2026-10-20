@@ -10,7 +10,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-matin_store}
     ports:
       # هشدار امنیتی: در حالت ایده‌آل برای جلوگیری از هک، باید به 127.0.0.1 محدود شود
-      - "5433:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - matin_db_data:/var/lib/postgresql/data
     networks:
@@ -35,6 +35,9 @@ services:
       - NEXTAUTH_URL=${NEXTAUTH_URL}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - ZARINPAL_MERCHANT_ID=${ZARINPAL_MERCHANT_ID}
+      - SMS_IR_API_KEY=${SMS_IR_API_KEY}
+      - SMS_IR_TEMPLATE_ID=${SMS_IR_TEMPLATE_ID}
+      - SMS_IR_PARAM_NAME=${SMS_IR_PARAM_NAME}
     depends_on:
       db:
         condition: service_healthy # 🔥 تغییر سوم: صبر کردن تا بالا آمدن کامل دیتابیس
