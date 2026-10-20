@@ -5,13 +5,12 @@ import Image from "next/image";
 const circleCategories = [
     { id: 1, name: "روتختی", icon: "/images/icons/rotakhti.png", href: "/category/روتختی" },
     { id: 2, name: "بالش", icon: "/images/icons/balesh.png", href: "/category/بالش-طبی" },
-    { id: 3, name: "شال مبل", icon: "/images/icons/shal.png", href: "/category/شال-مبل" },
-    { id: 4, name: "حوله تن پوش", icon: "/images/icons/tanpoosh.png", href: "/category/حوله-تن-پوش" },
-    { id: 5, name: "کاور کوسن", icon: "/images/icons/cushion.png", href: "/category/کاور-کوسن" },
-    { id: 6, name: "پتو", icon: "/images/icons/patoo.png", href: "/category/پتو" },
-    { id: 7, name: "تشک مهمان", icon: "/images/icons/toshak.png", href: "/category/تشک-مهمان" },
-    { id: 8, name: "روفرشی", icon: "/images/icons/roofarshi.png", href: "/category/روفرشی" },
-    { id: 9, name: "نظم دهنده", icon: "/images/icons/nazmdehandeh.png", href: "/category/نظم-دهنده" }
+    { id: 3, name: "حوله تن پوش", icon: "/images/icons/tanpoosh.png", href: "/category/حوله-تن-پوش" },
+    { id: 4, name: "شال مبل و کاور کوسن", icon: "/images/icons/cushion.png", href: "/category/کاور-کوسن" },
+    { id: 5, name: "پتو", icon: "/images/icons/patoo.png", href: "/category/پتو" },
+    { id: 6, name: "تشک مهمان", icon: "/images/icons/toshak.png", href: "/category/تشک-مهمان" },
+    { id: 7, name: "روفرشی", icon: "/images/icons/roofarshi.png", href: "/category/روفرشی" },
+    { id: 8, name: "نظم دهنده", icon: "/images/icons/nazmdehandeh.png", href: "/category/نظم-دهنده" }
 ];
 
 export default function Categories() {
