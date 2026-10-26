@@ -77,7 +77,7 @@ export const authOptions: NextAuthOptions = {
                         data: {
                             phoneNumber,
                             name: cleanName,
-                            role: "USER"
+                            
                         }
                     });
                 }
