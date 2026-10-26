@@ -79,7 +79,7 @@ export default function AuthPage() {
         const res = await signIn("credentials", {
             phoneNumber,
             code,
-            name: isNewUser ? name : undefined,
+            name: isNewUser ? name.trim() : "",
             redirect: false,
         });
 
