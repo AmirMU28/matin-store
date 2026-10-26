@@ -72,9 +72,9 @@ export const authOptions: NextAuthOptions = {
                     user = await db.user.create({
                         data: {
                             phoneNumber,
-                            name: cleanName,
+                            name: cleanName || "کاربر جدید", // 🔥 جلوگیری از ارسال مقدار خالی
                             role: "USER" // 🔥 رفع قطعی ارور Null Constraint
-                        }
+                        }as any // 🔥 خنثی‌سازی خطای تایپِ Enum در پریسما
                     });
                 }
 
