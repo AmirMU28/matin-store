@@ -24,8 +24,9 @@ services:
 
   # ۲. پروژه Next.js
   app:
-    build: . # 🔥 تغییر اول و حیاتی: اضافه شدن مسیر بیلد
-    image: matin-app:latest
+    #build: . # 🔥 تغییر اول و حیاتی: اضافه شدن مسیر بیلد
+    #image: matin-app:latest
+    image: amirmohammadiu/matinhomee:latest
     container_name: matin_app
     restart: always
     ports:
