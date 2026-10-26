@@ -4,7 +4,6 @@ import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { db } from "@/lib/db";
 import { checkLoginAttempts, registerFailedLogin, resetLoginAttempts } from "@/lib/rate-limit";
 
-// تبدیل خودکار اعداد فارسی و عربی به انگلیسی
 function toEnglishDigits(str: string): string {
     if (!str) return "";
     return str
@@ -18,7 +17,7 @@ export const authOptions: NextAuthOptions = {
     adapter: PrismaAdapter(db),
     session: {
         strategy: "jwt",
-        maxAge: 60 * 24 * 60 * 60, // سشن ۶۰ روزه
+        maxAge: 60 * 24 * 60 * 60,
     },
     pages: {
         signIn: "/login",
@@ -41,13 +40,11 @@ export const authOptions: NextAuthOptions = {
                     throw new Error("شماره موبایل و کد تایید الزامی است");
                 }
 
-                // ۱. بررسی ریت‌لیمیت
                 const rateLimitStatus = checkLoginAttempts(phoneNumber);
                 if (!rateLimitStatus.allowed) {
                     throw new Error(`حساب موقتاً قفل شده است. ${rateLimitStatus.remainingMinutes} دقیقه دیگر تلاش کنید.`);
                 }
 
-                // ۲. بررسی صحت کد یکبار مصرف
                 const otpRecord = await db.otpCode.findFirst({
                     where: {
                         phoneNumber,
@@ -63,7 +60,6 @@ export const authOptions: NextAuthOptions = {
                     throw new Error("کد وارد شده اشتباه یا منقضی شده است");
                 }
 
-                // ۳. بررسی وجود کاربر یا ثبت‌نام کاربر جدید (قبل از سوزاندن کد)
                 let user = await db.user.findUnique({
                     where: { phoneNumber }
                 });
@@ -77,12 +73,11 @@ export const authOptions: NextAuthOptions = {
                         data: {
                             phoneNumber,
                             name: cleanName,
-                            role: "USER"
+                            role: "USER" // 🔥 رفع قطعی ارور Null Constraint
                         }
                     });
                 }
 
-                // ۴. سوزاندن کد پس از اطمینان از موفقیت‌آمیز بودن ورود/ثبت‌نام
                 await db.otpCode.update({
                     where: { id: otpRecord.id },
                     data: { isUsed: true }

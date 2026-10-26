@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowRight, Smartphone, KeyRound, User } from "lucide-react";
 
-// تبدیل اعداد فارسی/عربی به انگلیسی در لحظه تایپ کاربر
 const normalizeDigits = (val: string) =>
     val
         .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d).toString())
@@ -79,7 +78,7 @@ export default function AuthPage() {
         const res = await signIn("credentials", {
             phoneNumber,
             code,
-            name: isNewUser ? name.trim() : "",
+            name: isNewUser ? name.trim() : "", // 🔥 باگ ارسال undefined برطرف شد
             redirect: false,
         });
 
@@ -94,7 +93,6 @@ export default function AuthPage() {
 
     return (
         <main className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-            {/* بک‌گراند ملایم متناسب با تم متین هوم */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none"></div>
 
             <div className="w-full max-w-md bg-card p-8 rounded-[2rem] border border-border/50 shadow-xl relative z-10">
@@ -151,7 +149,7 @@ export default function AuthPage() {
                                         type="text"
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
-                                        placeholder="نام خود را برای ثبت‌نام وارد کنید"
+                                        placeholder="نام خود را وارد کنید"
                                         required
                                         className="w-full h-14 pr-12 text-base font-medium bg-background border-border/60 focus-visible:ring-primary text-foreground rounded-2xl placeholder:text-foreground/30"
                                     />
