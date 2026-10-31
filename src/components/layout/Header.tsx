@@ -3,12 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, ShoppingBag, User, Menu, ChevronDown, Home, Box, Info, LayoutDashboard, BookOpen } from "lucide-react";
+import { Search, ShoppingBag, User, Menu, ChevronDown, Home, Box, Info, LayoutDashboard, BookOpen, Heart } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useCartStore } from "@/store/useCartStore";
 
-// تعریف تایپ برای دسته‌بندی‌ها
 interface Category {
     id: string;
     name: string;
@@ -19,8 +18,6 @@ export default function Header() {
     const [isMounted, setIsMounted] = useState(false);
     const [isMobileCategoriesOpen, setIsMobileCategoriesOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
-
-    // استیت برای نگهداری دسته‌بندی‌های واقعی دیتابیس
     const [categories, setCategories] = useState<Category[]>([]);
 
     const pathname = usePathname();
@@ -29,8 +26,6 @@ export default function Header() {
 
     useEffect(() => {
         setIsMounted(true);
-
-        // درخواست به API برای گرفتن دسته‌بندی‌ها
         const fetchCategories = async () => {
             try {
                 const res = await fetch("/api/categories");
@@ -44,7 +39,6 @@ export default function Header() {
                 console.error("Failed to fetch categories", error);
             }
         };
-
         fetchCategories();
     }, []);
 
@@ -62,14 +56,12 @@ export default function Header() {
 
     const renderSearchForm = () => (
         <form onSubmit={handleSearch} className="relative w-full" role="search">
-            {/* 🔥 دکمه با قابِ بزرگ‌تر (h-10 w-10) و لیبل‌های مخصوص AI Agent */}
             <button
                 type="submit"
                 aria-label="شروع جستجو"
                 title="جستجو"
                 className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
             >
-                {/* سایز خود آیکون را اینجا ثابت نگه می‌داریم تا ظاهر سایتت خراب نشود */}
                 <Search className="w-5 h-5" />
             </button>
             <Input
@@ -77,13 +69,12 @@ export default function Header() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجوی محصول..."
-                aria-label="عبارت جستجوی محصول" // راهنمای متنی برای ربات‌ها
+                aria-label="عبارت جستجوی محصول"
                 className="w-full pr-12 h-11 bg-card border-border/50 focus-visible:ring-primary rounded-full shadow-sm text-sm outline-none"
             />
         </form>
     );
 
-    // تابع کمکی برای رندر کردن لیست دسته‌بندی‌ها
     const renderCategoriesList = () => {
         if (categories.length === 0) {
             return <div className="px-4 py-3 text-sm text-muted-foreground">در حال بارگذاری...</div>;
@@ -107,13 +98,12 @@ export default function Header() {
                     <div className="flex items-center gap-3">
                         <div className="md:hidden">
                             <Sheet>
-                                {/* 🔥 اضافه شدن هاله نوری به آیکون منوی موبایل */}
                                 <SheetTrigger aria-label="باز کردن منو" title="باز کردن منو" className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/70 hover:bg-accent/10 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                                     <Menu className="h-6 w-6" />
                                 </SheetTrigger>
                                 <SheetContent side="right" className="w-[300px] sm:w-[350px] p-6 overflow-y-auto bg-background/35 backdrop-blur-2xl shadow-2xl">
                                     <div className="flex flex-col gap-8 mt-8">
-                                        <Link href="/" aria-label="بازگشت به صفحه اصلی " title="بازگشت به صفحه اصلی " className="text-3xl font-black text-primary tracking-tighter mb-4" >
+                                        <Link href="/" aria-label="بازگشت به صفحه اصلی" className="text-3xl font-black text-primary tracking-tighter mb-4">
                                             کالای خواب متین
                                         </Link>
                                         <nav className="flex flex-col gap-4">
@@ -161,17 +151,19 @@ export default function Header() {
                         </div>
 
                         <Link href="/" className="flex items-center gap-2 shrink-0">
-                            {/* 🔥 اضافه شدن whitespace-nowrap برای جلوگیری از شکستن متن */}
-                            <span aria-label="بازگشت به صفحه اصلی " className="text-lg font-black text-primary tracking-tighter drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] whitespace-nowrap" >
+                            <span aria-label="بازگشت به صفحه اصلی" className="text-lg font-black text-primary tracking-tighter drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] whitespace-nowrap" >
                                 کالای خواب متین
                             </span>
                         </Link>
                     </div>
 
-                    <div className="flex items-center gap-4 md:hidden">
-                        {/* 🔥 اضافه شدن هاله نوری به آیکون‌های یوزر و سبد خرید موبایل */}
-                        <Link href="/dashboard" aria-label="باز کردن داشبورد کاربری" title="باز کردن داشبورد کاربری" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
+                    <div className="flex items-center gap-3 md:hidden">
+                        <Link href="/dashboard" aria-label="داشبورد کاربری" title="داشبورد کاربری" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <User className="w-6 h-6" />
+                        </Link>
+                        {/* 🔥 دکمه علاقه‌مندی‌ها برای موبایل */}
+                        <Link href="/dashboard/wishlist" aria-label="علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
+                            <Heart className="w-6 h-6" />
                         </Link>
                         <Link href="/cart" aria-label="باز کردن سبد خرید" title="باز کردن سبد خرید" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <ShoppingBag className="w-6 h-6" />
@@ -189,7 +181,6 @@ export default function Header() {
                 </div>
 
                 <nav className="hidden md:flex items-center gap-6 lg:gap-8 mr-4 w-full">
-                    {/* 🔥 اضافه شدن هاله نوری به لینک‌های دسکتاپ */}
                     <Link href="/" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors shrink-0 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
                         صفحه اصلی
                     </Link>
@@ -221,10 +212,13 @@ export default function Header() {
                         {renderSearchForm()}
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0">
-                        {/* 🔥 اضافه شدن هاله نوری به آیکون‌های یوزر و سبد خرید دسکتاپ */}
-                        <Link href="/dashboard" aria-label="باز کردن داشبورد کاربری" title="باز کردن داشبورد کاربری" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
+                    <div className="flex items-center gap-3 shrink-0">
+                        <Link href="/dashboard" aria-label="داشبورد کاربری" title="داشبورد کاربری" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <User className="w-6 h-6" />
+                        </Link>
+                        {/* 🔥 دکمه علاقه‌مندی‌ها برای دسکتاپ */}
+                        <Link href="/dashboard/wishlist" aria-label="علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
+                            <Heart className="w-6 h-6" />
                         </Link>
                         <Link href="/cart" aria-label="باز کردن سبد خرید" title="باز کردن سبد خرید" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <ShoppingBag className="w-6 h-6" />

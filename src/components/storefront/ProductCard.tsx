@@ -17,8 +17,6 @@ export default function ProductCard({ product }: { product: any }) {
 
     return (
         <div className="w-[160px] sm:w-[240px] shrink-0 snap-start group flex flex-col relative">
-
-            {/* عکس محصول و دکمه پاپ‌آپ */}
             <div className="relative aspect-[4/5] w-full bg-secondary/5 rounded-2xl overflow-hidden mb-3">
                 {/* بج تخفیف */}
                 {discount > 0 && (
@@ -26,8 +24,8 @@ export default function ProductCard({ product }: { product: any }) {
                         {discount}٪
                     </div>
                 )}
-                <WishlistButton productId={product.id} />
 
+                {/* عکس محصول */}
                 <Link href={`/products/${product.slug}`} aria-label={`مشاهده جزئیات ${product.name}`} title={`مشاهده جزئیات ${product.name}`} className="block w-full h-full">
                     <Image
                         src={mainImage}
@@ -37,6 +35,11 @@ export default function ProductCard({ product }: { product: any }) {
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                 </Link>
+
+                {/* 🔥 دکمه قلب دقیقاً اینجا و بعد از عکس قرار گرفت با z-index بالا */}
+                <div className="absolute top-2 left-2 z-30">
+                    <WishlistButton productId={product.id} />
+                </div>
 
                 {/* دکمه خرید سریع (پاپ‌آپ) - در موبایل همیشه پیداست، در دسکتاپ هاور می‌شود */}
                 <Dialog>
