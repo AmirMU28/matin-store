@@ -39,6 +39,7 @@ services:
       - SMS_IR_API_KEY=${SMS_IR_API_KEY}
       - SMS_IR_TEMPLATE_ID=${SMS_IR_TEMPLATE_ID}
       - SMS_IR_PARAM_NAME=${SMS_IR_PARAM_NAME}
+      - CRON_SECRET=${CRON_SECRET}
     depends_on:
       db:
         condition: service_healthy # 🔥 تغییر سوم: صبر کردن تا بالا آمدن کامل دیتابیس
