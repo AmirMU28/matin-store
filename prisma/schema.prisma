@@ -33,6 +33,7 @@ model User {
   orders    Order[]
   reviews   Review[] // نظرات کاربر
   addresses Address[]
+  wishlists Wishlist[]
 
   @@index([phoneNumber]) // عالی برای لاگین سریع
 }
@@ -75,10 +76,11 @@ model Product {
   updatedAt       DateTime @updatedAt
   isArchived      Boolean  @default(false) // این خط را اضافه کن
 
-  category Category       @relation(fields: [categoryId], references: [id])
-  variants Variant[]
-  reviews  Review[] // نظرات محصول
-  images   ProductImage[]
+  category  Category       @relation(fields: [categoryId], references: [id])
+  variants  Variant[]
+  reviews   Review[] // نظرات محصول
+  images    ProductImage[]
+  wishlists Wishlist[]
 
   @@index([categoryId]) // عالی برای فیلتر محصولات یک دسته
   // 🔥 اضافه شد: برای بخش "تازه‌های متین" که محصولات را بر اساس تاریخ می‌چیند
@@ -257,4 +259,17 @@ model Address {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  // یک کاربر نمی‌تواند یک محصول را دو بار به علاقه‌مندی‌ها اضافه کند
+  @@unique([userId, productId])
 }

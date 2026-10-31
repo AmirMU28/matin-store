@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ShoppingBag } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
 import VariantSelector from "@/components/storefront/VariantSelector";
+import WishlistButton from "./WishlistButton";
 
 export default function ProductCard({ product }: { product: any }) {
     const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
@@ -25,6 +26,7 @@ export default function ProductCard({ product }: { product: any }) {
                         {discount}٪
                     </div>
                 )}
+                <WishlistButton productId={product.id} />
 
                 <Link href={`/products/${product.slug}`} aria-label={`مشاهده جزئیات ${product.name}`} title={`مشاهده جزئیات ${product.name}`} className="block w-full h-full">
                     <Image
