@@ -15,6 +15,7 @@ export default function OrderFilter() {
         } else {
             router.push(`/admin/orders?filter=${value}`);
         }
+        router.refresh();
     };
 
     return (

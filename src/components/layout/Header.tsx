@@ -7,6 +7,7 @@ import { Search, ShoppingBag, User, Menu, ChevronDown, Home, Box, Info, LayoutDa
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useCartStore } from "@/store/useCartStore";
+import { useSession } from "next-auth/react";
 
 interface Category {
     id: string;
@@ -20,9 +21,15 @@ export default function Header() {
     const [searchQuery, setSearchQuery] = useState("");
     const [categories, setCategories] = useState<Category[]>([]);
 
+    // استیت جدید برای نگهداری تعداد آیتم‌های ویش‌لیست
+    const [wishlistCount, setWishlistCount] = useState(0);
+
     const pathname = usePathname();
     const router = useRouter();
     const totalItems = useCartStore((state) => state.getTotalItems());
+
+    // گرفتن سشن برای چک کردن لاگین بودن کاربر
+    const { data: session } = useSession();
 
     useEffect(() => {
         setIsMounted(true);
@@ -41,6 +48,24 @@ export default function Header() {
         };
         fetchCategories();
     }, []);
+
+    // 🚀 واکشی تعداد آیتم‌های ویش‌لیست (فقط اگر کاربر لاگین باشد)
+    useEffect(() => {
+        const fetchWishlistCount = async () => {
+            if (session?.user) {
+                try {
+                    const res = await fetch("/api/wishlist/count");
+                    if (res.ok) {
+                        const data = await res.json();
+                        setWishlistCount(data.count || 0);
+                    }
+                } catch (error) {
+                    console.error("Failed to fetch wishlist count", error);
+                }
+            }
+        };
+        fetchWishlistCount();
+    }, [session]);
 
     if (pathname.startsWith("/login") || pathname.startsWith("/register") || pathname.startsWith("/checkout") || pathname.startsWith("/admin")) {
         return null;
@@ -158,13 +183,23 @@ export default function Header() {
                     </div>
 
                     <div className="flex items-center gap-3 md:hidden">
+
+                        {/* 🔥 1. موبایل: دکمه علاقه‌مندی‌ها با شمارنده (سمت راست‌ترین) */}
+                        <Link href="/dashboard/wishlist" aria-label="علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
+                            <Heart className="w-6 h-6" />
+                            {isMounted && wishlistCount > 0 && (
+                                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-red-500 text-white text-[10px] font-black rounded-full shadow-sm">
+                                    {wishlistCount.toLocaleString("fa-IR")}
+                                </span>
+                            )}
+                        </Link>
+
+                        {/* 🔥 2. موبایل: داشبورد کاربری (وسط) */}
                         <Link href="/dashboard" aria-label="داشبورد کاربری" title="داشبورد کاربری" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <User className="w-6 h-6" />
                         </Link>
-                        {/* 🔥 دکمه علاقه‌مندی‌ها برای موبایل */}
-                        <Link href="/dashboard/wishlist" aria-label="علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
-                            <Heart className="w-6 h-6" />
-                        </Link>
+
+                        {/* 🔥 3. موبایل: سبد خرید (سمت چپ‌ترین) */}
                         <Link href="/cart" aria-label="باز کردن سبد خرید" title="باز کردن سبد خرید" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <ShoppingBag className="w-6 h-6" />
                             {isMounted && totalItems > 0 && (
@@ -213,13 +248,23 @@ export default function Header() {
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
+
+                        {/* 🔥 1. دسکتاپ: دکمه علاقه‌مندی‌ها با شمارنده (سمت راست‌ترین) */}
+                        <Link href="/dashboard/wishlist" aria-label="علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
+                            <Heart className="w-6 h-6" />
+                            {isMounted && wishlistCount > 0 && (
+                                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-red-500 text-white text-[10px] font-black rounded-full shadow-sm">
+                                    {wishlistCount.toLocaleString("fa-IR")}
+                                </span>
+                            )}
+                        </Link>
+
+                        {/* 🔥 2. دسکتاپ: داشبورد کاربری (وسط) */}
                         <Link href="/dashboard" aria-label="داشبورد کاربری" title="داشبورد کاربری" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <User className="w-6 h-6" />
                         </Link>
-                        {/* 🔥 دکمه علاقه‌مندی‌ها برای دسکتاپ */}
-                        <Link href="/dashboard/wishlist" aria-label="علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" className="p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
-                            <Heart className="w-6 h-6" />
-                        </Link>
+
+                        {/* 🔥 3. دسکتاپ: سبد خرید (سمت چپ‌ترین) */}
                         <Link href="/cart" aria-label="باز کردن سبد خرید" title="باز کردن سبد خرید" className="relative p-2 text-foreground/80 hover:text-primary transition-colors drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" >
                             <ShoppingBag className="w-6 h-6" />
                             {isMounted && totalItems > 0 && (

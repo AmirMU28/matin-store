@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { ShoppingCart, Clock, CheckCircle2, Truck, PackageCheck, XCircle, Eye } from "lucide-react";
