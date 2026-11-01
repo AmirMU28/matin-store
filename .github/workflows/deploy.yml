@@ -25,4 +25,4 @@ jobs:
         with:
           context: .
           push: true
-          tags: amirmohammadiu/matinhomee:v2
+          tags: amirmohammadiu/matinhomee:v3
