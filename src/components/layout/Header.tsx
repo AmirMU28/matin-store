@@ -7,7 +7,7 @@ import { Search, ShoppingBag, User, Menu, ChevronDown, Home, Box, Info, LayoutDa
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useCartStore } from "@/store/useCartStore";
-import { useSession } from "next-auth/react";
+// 🔥 ایمپورت useSession کلاً پاک شد!
 
 interface Category {
     id: string;
@@ -21,59 +21,50 @@ export default function Header() {
     const [searchQuery, setSearchQuery] = useState("");
     const [categories, setCategories] = useState<Category[]>([]);
 
-    // استیت جدید برای نگهداری تعداد آیتم‌های ویش‌لیست
     const [wishlistCount, setWishlistCount] = useState(0);
 
     const pathname = usePathname();
     const router = useRouter();
-    const totalItems = useCartStore((state) => state.getTotalItems());
 
-    // گرفتن سشن برای چک کردن لاگین بودن کاربر
-    const { data: session } = useSession();
+    // 🔥 روش 100% قطعی برای آپدیت لحظه‌ای عدد سبد خرید
+    const items = useCartStore((state) => state.items);
+    const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
 
-    // 🚀 واکشی و آپدیت زنده تعداد آیتم‌های ویش‌لیست
+    useEffect(() => {
+        setIsMounted(true);
+        const fetchCategories = async () => {
+            try {
+                const res = await fetch("/api/categories");
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data)) setCategories(data);
+                }
+            } catch (error) {
+                console.error("Failed to fetch categories", error);
+            }
+        };
+        fetchCategories();
+    }, []);
+
+    // 🚀 واکشی زنده تعداد ویش‌لیست (بدون نیاز به useSession کلاینت)
     useEffect(() => {
         const fetchWishlistCount = async () => {
-            if (session?.user) {
-                try {
-                    const res = await fetch("/api/wishlist/count");
-                    if (res.ok) {
-                        const data = await res.json();
-                        setWishlistCount(data.count || 0);
-                    }
-                } catch (error) {
-                    console.error("Failed to fetch wishlist count", error);
+            try {
+                const res = await fetch("/api/wishlist/count");
+                if (res.ok) {
+                    const data = await res.json();
+                    setWishlistCount(data.count || 0);
                 }
+            } catch (error) {
+                console.error("Failed to fetch wishlist count", error);
             }
         };
 
-        // دفعه اول که صفحه لود میشه عدد رو بگیره
-        fetchWishlistCount();
+        fetchWishlistCount(); // اجرای اولیه
+        window.addEventListener("update-wishlist-count", fetchWishlistCount); // گوش دادن به سیگنال دکمه قلب
 
-        // 🔥 نصب گوش‌کننده: هر وقت یه جایی تو سایت دکمه قلب زده شد، سریع عدد رو آپدیت کن
-        window.addEventListener("update-wishlist-count", fetchWishlistCount);
-
-        // پاکسازی موقع خارج شدن از کامپوننت
         return () => window.removeEventListener("update-wishlist-count", fetchWishlistCount);
-    }, [session]);
-
-    // 🚀 واکشی تعداد آیتم‌های ویش‌لیست (فقط اگر کاربر لاگین باشد)
-    useEffect(() => {
-        const fetchWishlistCount = async () => {
-            if (session?.user) {
-                try {
-                    const res = await fetch("/api/wishlist/count");
-                    if (res.ok) {
-                        const data = await res.json();
-                        setWishlistCount(data.count || 0);
-                    }
-                } catch (error) {
-                    console.error("Failed to fetch wishlist count", error);
-                }
-            }
-        };
-        fetchWishlistCount();
-    }, [session]);
+    }, []);
 
     if (pathname.startsWith("/login") || pathname.startsWith("/register") || pathname.startsWith("/checkout") || pathname.startsWith("/admin")) {
         return null;
