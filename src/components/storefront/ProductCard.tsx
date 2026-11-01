@@ -4,8 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { ShoppingBag } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
+// دقت کن آدرس دهی‌ها درست باشد
 import VariantSelector from "@/components/storefront/VariantSelector";
-import WishlistButton from "./WishlistButton";
+import WishlistButton from "@/components/storefront/WishlistButton";
 
 export default function ProductCard({ product }: { product: any }) {
     const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
@@ -26,7 +27,7 @@ export default function ProductCard({ product }: { product: any }) {
                     </div>
                 )}
 
-                {/* دکمه قلب (مماس به چپ و بالا) */}
+                {/* دکمه قلب */}
                 <WishlistButton productId={product.id} />
 
                 {/* عکس محصول */}
@@ -40,17 +41,14 @@ export default function ProductCard({ product }: { product: any }) {
                     />
                 </Link>
 
-                {/* 🔥 فقط همین دکمه پاپ‌آپ (Dialog) روی عکس باقی ماند */}
+                {/* 🔥 فقط همین دکمه پاپ‌آپ (Dialog) روی عکس باقی ماند - دکمه اضافی از پایین حذف شد */}
                 <Dialog>
-                    <DialogTrigger aria-label="انتخاب گزینه‌ها و خرید" title="انتخاب گزینه‌ها و خرید" className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-transform duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
+                    <DialogTrigger aria-label="انتخاب گزینه‌ها" className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-transform duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
                         <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                     </DialogTrigger>
-
-                    {/* محتوای پاپ‌آپ */}
                     <DialogContent className="sm:max-w-[425px] p-0 overflow-hidden bg-background rounded-3xl">
                         <div className="max-h-[85vh] overflow-y-auto hide-scrollbar p-6">
-                            <DialogTitle className="sr-only">خرید سریع {product.name}</DialogTitle>
-
+                            <DialogTitle className="sr-only">خرید {product.name}</DialogTitle>
                             <div className="flex gap-4 items-center border-b border-border/50 pb-4 mb-4">
                                 <div className="w-20 h-20 relative rounded-xl overflow-hidden bg-secondary/10 shrink-0 border border-border/30">
                                     <Image src={mainImage} alt={`تصویر ${product.name}`} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
@@ -60,15 +58,13 @@ export default function ProductCard({ product }: { product: any }) {
                                     <p className="text-primary font-bold text-sm mt-2">{finalPrice.toLocaleString("fa-IR")} تومان</p>
                                 </div>
                             </div>
-
-                            {/* کامپوننت انتخابگر که خودش دکمه خرید هوشمند رو داخلش داره */}
                             <VariantSelector product={product} />
                         </div>
                     </DialogContent>
                 </Dialog>
             </div>
 
-            {/* مشخصات محصول (فقط نمایش اطلاعات) */}
+            {/* مشخصات محصول */}
             <Link href={`/products/${product.slug}`} className="flex flex-col px-3 flex-1 justify-between">
                 <h3 className="font-bold text-xs sm:text-sm text-foreground/80 line-clamp-2 group-hover:text-primary transition-colors">
                     {product.name}
