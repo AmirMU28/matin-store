@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { ShoppingBag } from "lucide-react";
+import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
+import VariantSelector from "@/components/storefront/VariantSelector";
 import WishlistButton from "./WishlistButton";
-import AddToCartButton from "../AddToCartButton";
 
 export default function ProductCard({ product }: { product: any }) {
     const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
@@ -16,7 +18,6 @@ export default function ProductCard({ product }: { product: any }) {
     return (
         <div className="w-[160px] sm:w-[240px] shrink-0 snap-start group flex flex-col relative bg-card rounded-2xl border border-border/50 hover:shadow-lg hover:border-primary/30 transition-all duration-300 pb-2">
 
-            {/* عکس محصول و بج‌ها */}
             <div className="relative aspect-[4/5] w-full bg-secondary/5 rounded-t-2xl overflow-hidden mb-3">
                 {/* بج تخفیف */}
                 {discount > 0 && (
@@ -25,7 +26,7 @@ export default function ProductCard({ product }: { product: any }) {
                     </div>
                 )}
 
-                {/* دکمه قلب (مماس به چپ و بالا) */}
+                {/* 🔥 دکمه قلب دقیقاً چسبیده به بالا و چپ (کلاس‌ها در فایل WishlistButton اعمال شده) */}
                 <WishlistButton productId={product.id} />
 
                 {/* عکس محصول */}
@@ -38,10 +39,37 @@ export default function ProductCard({ product }: { product: any }) {
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                 </Link>
+
+                {/* 🔥 دکمه پاپ‌آپ (Dialog) برگشت سر جاش! */}
+                <Dialog>
+                    <DialogTrigger aria-label="افزودن به سبد خرید" title="افزودن به سبد خرید" className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-transform duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
+                        <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </DialogTrigger>
+
+                    {/* محتوای پاپ‌آپ */}
+                    <DialogContent className="sm:max-w-[425px] p-0 overflow-hidden bg-background rounded-3xl">
+                        <div className="max-h-[85vh] overflow-y-auto hide-scrollbar p-6">
+                            <DialogTitle className="sr-only">خرید سریع {product.name}</DialogTitle>
+
+                            <div className="flex gap-4 items-center border-b border-border/50 pb-4 mb-4">
+                                <div className="w-20 h-20 relative rounded-xl overflow-hidden bg-secondary/10 shrink-0">
+                                    <Image src={mainImage} alt={`تصویر ${product.name}`} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-sm sm:text-base leading-tight">{product.name}</h3>
+                                    <p className="text-primary font-bold text-sm mt-2">{finalPrice.toLocaleString("fa-IR")} تومان</p>
+                                </div>
+                            </div>
+
+                            {/* 🔥 حالا داخل VariantSelector باید کامپوننت AddToCartButton رو صدا بزنی */}
+                            <VariantSelector product={product} />
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </div>
 
             {/* مشخصات محصول */}
-            <Link href={`/products/${product.slug}`} className="flex flex-col px-3 mb-3">
+            <Link href={`/products/${product.slug}`} className="flex flex-col px-3 mb-1">
                 <h3 className="font-bold text-xs sm:text-sm text-foreground/80 line-clamp-1 group-hover:text-primary transition-colors">
                     {product.name}
                 </h3>
@@ -56,22 +84,6 @@ export default function ProductCard({ product }: { product: any }) {
                     </span>
                 </div>
             </Link>
-
-            {/* 🔥 دکمه اضافه به سبد خرید دو تکه (مخصوص کارت) */}
-            <div className="px-2 mt-auto">
-                <AddToCartButton
-                    product={{
-                        id: product.id,
-                        name: product.name,
-                        price: finalPrice,
-                        originalPrice: originalPrice,
-                        discountPercent: discount,
-                        category: product.category?.name,
-                        image: mainImage,
-                        stock: product.stock || 10 // اگه فیلد استاک نبود، پیش‌فرض ۱۰ در نظر بگیره
-                    }}
-                />
-            </div>
         </div>
     );
 }

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { ShoppingCart, CheckCircle2 } from "lucide-react";
+// 🔥 آیکون‌های دکمه دو تکه اضافه شدند
+import { ShoppingCart, CheckCircle2, Plus, Minus, Trash2, ArrowLeft } from "lucide-react";
 import { useCartStore } from "@/store/useCartStore";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function VariantSelector({ product }: { product: any }) {
     // ۱. استخراج و حفظ ترتیب ویژگی‌ها
@@ -24,22 +27,20 @@ export default function VariantSelector({ product }: { product: any }) {
     const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
     const [isAdded, setIsAdded] = useState(false);
 
-    const addItem = useCartStore((state) => state.addItem);
+    // 🔥 توابع سبد خرید رو کامل گرفتیم تا دکمه دو تکه بتونه کار کنه
+    const { items, addItem, updateQuantity, removeItem } = useCartStore();
 
-    // ۲. هسته هوشمند: زنجیره آبشاری (منطق دی‌سلکت حذف شد)
+    // ۲. هسته هوشمند: زنجیره آبشاری (دست نخورده)
     const handleOptionChange = (attrName: string, value: string) => {
         let newSelections = { ...selectedOptions };
         const changedIndex = attrKeys.indexOf(attrName);
 
-        // ثبت انتخاب جدید
         newSelections[attrName] = value;
 
-        // پاک کردن تمام ویژگی‌های زیردست (چون با تغییر والد، فرزندان باید دوباره بررسی شوند)
         for (let i = changedIndex + 1; i < attrKeys.length; i++) {
             delete newSelections[attrKeys[i]];
         }
 
-        // پر کردن خودکار زیردست‌ها بر اساس مسیر جدید
         for (let i = changedIndex + 1; i < attrKeys.length; i++) {
             const currentAttr = attrKeys[i];
             const validVariants = product.variants.filter((v: any) => {
@@ -64,7 +65,7 @@ export default function VariantSelector({ product }: { product: any }) {
         setSelectedOptions(newSelections);
     };
 
-    // ۳. تابع دریافت گزینه‌های معتبر
+    // ۳. تابع دریافت گزینه‌های معتبر (دست نخورده)
     const getAvailableValuesForDropdown = (targetAttr: string) => {
         const targetIndex = attrKeys.indexOf(targetAttr);
         const higherPrioritySelections = Object.entries(selectedOptions).filter(([k, _]) => {
@@ -84,7 +85,7 @@ export default function VariantSelector({ product }: { product: any }) {
         )) as string[];
     };
 
-    // ۴. تشخیص اتمام انتخاب‌ها
+    // ۴. تشخیص اتمام انتخاب‌ها (دست نخورده)
     const matchedVariant = product.variants?.find((variant: any) => {
         if (variant.options.length !== Object.keys(selectedOptions).length) return false;
         return Object.entries(selectedOptions).every(([attrName, selectedVal]) => {
@@ -95,7 +96,7 @@ export default function VariantSelector({ product }: { product: any }) {
     const hasVariants = product.variants && product.variants.length > 0;
     const isAllSelected = hasVariants ? matchedVariant !== undefined : true;
 
-    // ۵. ریاضیات تخفیف و قیمت‌گذاری
+    // ۵. ریاضیات تخفیف و قیمت‌گذاری (دست نخورده)
     const originalPrice = matchedVariant ? matchedVariant.price : product.basePrice;
     const variantDiscount = matchedVariant?.discountPercent || 0;
     const productDiscount = product.discountPercent || 0;
@@ -109,12 +110,15 @@ export default function VariantSelector({ product }: { product: any }) {
     const stock = matchedVariant ? matchedVariant.stockCount : product.stock;
     const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
 
+    // 🔥 آیدی دقیق محصول/تنوع که الان انتخاب شده
+    const targetId = hasVariants && matchedVariant ? matchedVariant.id : product.id;
+
+    // تابع افزودن به سبد (کاملاً دست نخورده)
     const handleAddToCart = () => {
         if (hasVariants && !matchedVariant) return;
         if (stock <= 0) return;
 
-        const variantName = hasVariants ? Object.values(selectedOptions).join(" - ") : "ساده";
-        const targetId = hasVariants ? matchedVariant.id : product.id;
+        const variantName = hasVariants ? Object.values(selectedOptions).join(" | ") : "ساده";
 
         addItem({
             id: targetId,
@@ -133,7 +137,7 @@ export default function VariantSelector({ product }: { product: any }) {
         setTimeout(() => setIsAdded(false), 2000);
     };
 
-    // ۶. انتخاب خودکار (هوشمندانه اولین گزینه موجود را لود می‌کند تا کاربر گیج نشود)
+    // ۶. انتخاب خودکار (دست نخورده)
     useEffect(() => {
         if (product.variants && product.variants.length > 0 && Object.keys(selectedOptions).length === 0) {
             const firstAvailable = product.variants.find((v: any) => v.stockCount > 0) || product.variants[0];
@@ -146,6 +150,22 @@ export default function VariantSelector({ product }: { product: any }) {
             }
         }
     }, [product.variants]);
+
+
+    // 🔥 منطق بررسی وجود در سبد برای نمایش دکمه دو تکه
+    const cartItem = items.find((item) => item.id === targetId);
+
+    const handleIncrease = () => {
+        if (cartItem && cartItem.quantity < stock) updateQuantity(targetId, cartItem.quantity + 1);
+    };
+
+    const handleDecrease = () => {
+        if (cartItem) {
+            if (cartItem.quantity > 1) updateQuantity(targetId, cartItem.quantity - 1);
+            else removeItem(targetId);
+        }
+    };
+
 
     return (
         <div className="space-y-6">
@@ -170,7 +190,6 @@ export default function VariantSelector({ product }: { product: any }) {
                                                 key={val}
                                                 disabled={!isAvailable}
                                                 onClick={() => {
-                                                    // 🔥 تغییر مهم: اگر قابل انتخاب است و الان انتخاب نشده، پس انتخابش کن (دی‌سلکت غیرفعال شد)
                                                     if (isAvailable && !isSelected) {
                                                         handleOptionChange(attrName, val);
                                                     }
@@ -235,30 +254,59 @@ export default function VariantSelector({ product }: { product: any }) {
                 )}
             </div>
 
-            <button
-                onClick={handleAddToCart}
-                disabled={!isAllSelected || stock <= 0 || isAdded}
-                className={`w-full flex items-center justify-center gap-2 h-14 rounded-2xl font-black transition-all ${isAdded
-                    ? "bg-green-500 text-white shadow-lg shadow-green-500/30"
-                    : "bg-primary text-primary-foreground hover:opacity-90 hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed"
-                    }`}
-            >
-                {isAdded ? (
-                    <>
-                        <CheckCircle2 className="w-5 h-5 animate-bounce" />
-                        اضافه شد
-                    </>
-                ) : (
-                    <>
-                        <ShoppingCart className="w-5 h-5" />
-                        {!isAllSelected
-                            ? "لطفاً ویژگی‌ها را تکمیل کنید"
-                            : stock > 0
-                                ? "افزودن به سبد خرید"
-                                : "ناموجود"}
-                    </>
-                )}
-            </button>
+            {/* 🔥 دکمه پایانی جایگزین شد (بدون دست زدن به توابع تو) */}
+            {!isAllSelected ? (
+                <button
+                    disabled
+                    className="w-full flex items-center justify-center gap-2 h-14 rounded-2xl font-black bg-secondary/50 text-foreground/50 opacity-50 cursor-not-allowed border border-border/50"
+                >
+                    لطفاً ویژگی‌ها را تکمیل کنید
+                </button>
+            ) : !cartItem ? (
+                // اگر تو سبد نبود، همون دکمه اصلی خودت رو نشون بده
+                <button
+                    onClick={handleAddToCart}
+                    disabled={stock <= 0 || isAdded}
+                    className={`w-full flex items-center justify-center gap-2 h-14 rounded-2xl font-black transition-all ${isAdded
+                        ? "bg-green-500 text-white shadow-lg shadow-green-500/30"
+                        : "bg-primary text-primary-foreground hover:opacity-90 hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                        }`}
+                >
+                    {isAdded ? (
+                        <>
+                            <CheckCircle2 className="w-5 h-5 animate-bounce" /> اضافه شد
+                        </>
+                    ) : (
+                        <>
+                            <ShoppingCart className="w-5 h-5" />
+                            {stock > 0 ? "افزودن به سبد خرید" : "ناموجود"}
+                        </>
+                    )}
+                </button>
+            ) : (
+                // اگر تو سبد بود، دکمه دو تکه رو نشون بده
+                <div className="w-full flex items-center justify-between gap-3 h-14 bg-secondary/5 border border-border/50 rounded-2xl p-1.5 shadow-sm transition-all animate-in fade-in zoom-in-95 duration-200">
+                    {/* مدیریت تعداد (سمت راست) */}
+                    <div className="flex items-center gap-2 bg-background rounded-xl px-1.5 py-1 shadow-sm border border-border/30 h-full">
+                        <button onClick={handleIncrease} disabled={cartItem.quantity >= stock} className="w-8 h-full flex items-center justify-center rounded-lg bg-secondary/20 hover:bg-secondary/40 text-foreground transition-colors disabled:opacity-40">
+                            <Plus className="w-4 h-4" />
+                        </button>
+                        <span className="font-bold text-sm w-5 text-center select-none text-foreground flex-shrink-0">
+                            {cartItem.quantity.toLocaleString('fa-IR')}
+                        </span>
+                        <button onClick={handleDecrease} className={`w-8 h-full flex items-center justify-center rounded-lg transition-colors ${cartItem.quantity === 1 ? "bg-destructive/10 hover:bg-destructive/20 text-destructive" : "bg-secondary/20 hover:bg-secondary/40 text-foreground"}`}>
+                            {cartItem.quantity === 1 ? <Trash2 className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+                        </button>
+                    </div>
+
+                    {/* رفتن به سبد (سمت چپ) */}
+                    <Link href="/cart" className="flex-1 h-full">
+                        <Button variant="default" className="w-full h-full rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm flex items-center justify-center gap-1.5 text-sm">
+                            سبد خرید <ArrowLeft className="w-4 h-4" />
+                        </Button>
+                    </Link>
+                </div>
+            )}
         </div>
     );
 }

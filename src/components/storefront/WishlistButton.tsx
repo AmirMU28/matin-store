@@ -40,6 +40,7 @@ export default function WishlistButton({ productId, initialIsWished = false }: W
                 setIsWished(isWished); // اگر ارور داد برگرد به حالت قبل
             } else {
                 setIsWished(data.status === "added");
+                window.dispatchEvent(new Event("update-wishlist-count"));
             }
         } catch (error) {
             setIsWished(isWished); // بازگشت به حالت قبل در صورت قطعی اینترنت
@@ -57,8 +58,8 @@ export default function WishlistButton({ productId, initialIsWished = false }: W
         >
             <Heart
                 className={`w-4 h-4 sm:w-5 sm:h-5 transition-all duration-300 ${isWished
-                        ? "fill-red-500 text-red-500 scale-110"
-                        : "group-hover:scale-110"
+                    ? "fill-red-500 text-red-500 scale-110"
+                    : "group-hover:scale-110"
                     }`}
             />
         </button>

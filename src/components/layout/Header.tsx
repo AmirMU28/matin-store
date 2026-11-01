@@ -31,23 +31,31 @@ export default function Header() {
     // گرفتن سشن برای چک کردن لاگین بودن کاربر
     const { data: session } = useSession();
 
+    // 🚀 واکشی و آپدیت زنده تعداد آیتم‌های ویش‌لیست
     useEffect(() => {
-        setIsMounted(true);
-        const fetchCategories = async () => {
-            try {
-                const res = await fetch("/api/categories");
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data)) {
-                        setCategories(data);
+        const fetchWishlistCount = async () => {
+            if (session?.user) {
+                try {
+                    const res = await fetch("/api/wishlist/count");
+                    if (res.ok) {
+                        const data = await res.json();
+                        setWishlistCount(data.count || 0);
                     }
+                } catch (error) {
+                    console.error("Failed to fetch wishlist count", error);
                 }
-            } catch (error) {
-                console.error("Failed to fetch categories", error);
             }
         };
-        fetchCategories();
-    }, []);
+
+        // دفعه اول که صفحه لود میشه عدد رو بگیره
+        fetchWishlistCount();
+
+        // 🔥 نصب گوش‌کننده: هر وقت یه جایی تو سایت دکمه قلب زده شد، سریع عدد رو آپدیت کن
+        window.addEventListener("update-wishlist-count", fetchWishlistCount);
+
+        // پاکسازی موقع خارج شدن از کامپوننت
+        return () => window.removeEventListener("update-wishlist-count", fetchWishlistCount);
+    }, [session]);
 
     // 🚀 واکشی تعداد آیتم‌های ویش‌لیست (فقط اگر کاربر لاگین باشد)
     useEffect(() => {
