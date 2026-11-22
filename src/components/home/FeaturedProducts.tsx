@@ -1,4 +1,6 @@
-export const dynamic = 'force-dynamic';
+import { catalogCard } from "@/lib/catalog-card";
+import { getStoreCategories, matchingCategoryPath } from "@/lib/store-categories";
+import { detailPath, imageUrl } from "@/lib/seo";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import Image from "next/image";
@@ -15,72 +17,32 @@ const SectionTitle = ({ title }: { title: string }) => (
 );
 
 export default async function FeaturedProducts() {
-    const productInclude = {
-        images: true,
-        variants: {
-            include: {
-                options: { include: { option: { include: { attribute: true } } } }
-            }
-        }
-    };
+    const [newProducts, discountedProducts, ranked, articles, categories] = await Promise.all([
+        db.product.findMany({ where: { isArchived: false }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 10, select: catalogCard }),
+        db.product.findMany({ where: { isArchived: false, discountPercent: { gt: 0 } }, orderBy: [{ discountPercent: "desc" }, { id: "asc" }], take: 10, select: catalogCard }),
+        db.orderItem.groupBy({
+            by: ["variantId"], where: { order: { refId: { not: null }, status: { in: ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"] } }, variant: { product: { isArchived: false } } },
+            _sum: { quantity: true }, orderBy: { _sum: { quantity: "desc" } }, take: 10,
+        }),
+        db.article.findMany({
+            where: { isPublished: true, createdAt: { lte: new Date() } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 6,
+            select: { id: true, slug: true, title: true, image: true, createdAt: true },
+        }),
+        getStoreCategories(),
+    ]);
 
-    const newProducts = await db.product.findMany({
-        where: { isArchived: false },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-        include: productInclude
-    });
-
-    const discountedProducts = await db.product.findMany({
-        where: { isArchived: false, discountPercent: { gt: 0 } },
-        orderBy: { discountPercent: "desc" },
-        take: 10,
-        include: productInclude
-    });
-
-    let bestSellers: any[] = [];
-    try {
-        const topOrderItems = await db.orderItem.groupBy({
-            by: ['variantId'],
-            _sum: { quantity: true },
-            orderBy: { _sum: { quantity: 'desc' } },
-            take: 10,
-        });
-
-        if (topOrderItems.length > 0) {
-            const variantIds = topOrderItems.map(item => item.variantId);
-            const variants = await db.variant.findMany({
-                where: { id: { in: variantIds }, product: { isArchived: false } },
-                include: { product: { include: productInclude } }
-            });
-            for (const v of variants) {
-                if (v.product && !bestSellers.some(p => p.id === v.product.id)) {
-                    bestSellers.push(v.product);
-                }
-            }
-        }
-    } catch (error) {
-        console.log("جدول سفارشات هنوز خالی است.");
-    }
-
-    if (bestSellers.length === 0) {
-        bestSellers = await db.product.findMany({
-            where: { isArchived: false },
-            take: 10,
-            include: productInclude
-        });
-    }
-
-    let articles: any[] = [];
-    try {
-        // @ts-ignore
-        articles = await db.article.findMany({
-            orderBy: { createdAt: "desc" },
-            take: 6,
-        });
-    } catch (error) {
-        console.log("جدول مقالات هنوز ساخته نشده است.");
-    }
+    const variants = ranked.length ? await db.variant.findMany({
+        where: { id: { in: ranked.map(({ variantId }) => variantId) } },
+        select: { id: true, product: { select: catalogCard } },
+    }) : [];
+    const productsByVariant = new Map(variants.map(({ id, product }) => [id, product]));
+    const seen = new Set<string>();
+    const bestSellers = ranked.length ? ranked.flatMap(({ variantId }) => {
+        const product = productsByVariant.get(variantId);
+        if (!product || seen.has(product.id)) return [];
+        seen.add(product.id);
+        return [product];
+    }) : newProducts;
 
     // 🔥 استایل جادویی اسکرول: در موبایل نامرئی، در دسکتاپ یک نوار نازک و شیکِ رنگی
     const carouselClasses = "flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 pb-6 " +
@@ -114,10 +76,10 @@ export default async function FeaturedProducts() {
                 ].map((banner) => (
                     <Link
                         key={banner.id}
-                        href={`/category/${banner.slug}`}
+                        href={matchingCategoryPath(categories, banner.slug)}
                         className="relative group h-[200px] md:h-[320px] rounded-3xl overflow-hidden bg-secondary/10 block"
                     >
-                        <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105 saturate-[0.85] contrast-[1.1] brightness-[0.9]" />
+                        <Image src={banner.img} alt={banner.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105 saturate-[0.85] contrast-[1.1] brightness-[0.9]" />
                         <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-500"></div>
                         <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 z-10 bg-white/10 backdrop-blur-md border border-white/20 text-white px-5 py-2.5 rounded-full flex items-center justify-center shadow-lg group-hover:bg-white/20 group-hover:border-white/40 transition-transform duration-300">
                             <span className="font-bold text-sm md:text-base tracking-wide drop-shadow-md">
@@ -169,9 +131,9 @@ export default async function FeaturedProducts() {
                     <SectionTitle title="مجله دکوراسیون متین" />
                     <div className={carouselClasses}>
                         {articles.map((article) => (
-                            <Link key={article.id} href={`/articles/${article.slug}`} className="w-[260px] md:w-[320px] shrink-0 snap-start group flex flex-col">
+                            <Link key={article.id} href={detailPath("articles", article.slug)} className="w-[260px] md:w-[320px] shrink-0 snap-start group flex flex-col">
                                 <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden mb-4 bg-secondary/10 border border-border/50">
-                                    <Image src={article.image || "/images/matin-logo.png"} alt={article.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                                    <Image src={imageUrl(article.image)} alt={article.title} fill sizes="(max-width: 768px) 260px, 320px" unoptimized={!imageUrl(article.image).startsWith("/")} className="object-cover transition-transform duration-700 group-hover:scale-105" />
                                 </div>
                                 <h3 className="font-black text-sm md:text-base text-foreground line-clamp-2 leading-relaxed group-hover:text-primary transition-colors px-1">
                                     {article.title}

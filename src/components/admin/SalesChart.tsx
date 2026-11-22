@@ -1,70 +1,25 @@
 "use client";
 
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-export default function SalesChart({ orders }: { orders: any[] }) {
-    // مرتب‌سازی سفارشات بر اساس تاریخ
-    const sortedOrders = [...orders].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-
-    // ساخت داده‌های چارت (افزودن یک نقطه مبدا صفر برای اینکه منحنی از پایین شروع شود)
-    const data = [
-        { name: "شروع", amount: 0, date: "" },
-        ...sortedOrders.map((order, index) => ({
-            name: `سفارش ${index + 1}`,
-            amount: order.totalAmount,
-            date: new Date(order.createdAt).toLocaleDateString("fa-IR")
-        }))
-    ];
-
+export default function SalesChart({ data }: { data: { date: string; amount: number }[] }) {
+    const total = data.reduce((sum, item) => sum + item.amount, 0);
+    const fa = new Intl.NumberFormat("fa-IR");
     return (
-        <div className="h-72 w-full dir-ltr pt-4">
-            <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
-                    <defs>
-                        <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
-                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                        </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
-                    <XAxis dataKey="name" stroke="hsl(var(--foreground))" opacity={0.5} fontSize={10} />
-                    <YAxis
-                        stroke="hsl(var(--foreground))"
-                        opacity={0.5}
-                        fontSize={10}
-                        tickFormatter={(value) => `${value.toLocaleString("fa-IR")}`}
-                    />
-                    <Tooltip
-                        content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                                const data = payload[0].payload;
-                                if (data.amount === 0) return null; // نقطه صفر رو پاپ‌آپ نده
-                                return (
-                                    <div className="bg-card border border-border/50 p-3 rounded-2xl shadow-lg text-right space-y-1 dir-rtl">
-                                        <p className="text-xs font-black text-foreground">{data.name}</p>
-                                        <p className="text-xs text-primary font-bold">
-                                            مبلغ: {data.amount.toLocaleString("fa-IR")} تومان
-                                        </p>
-                                        <p className="text-[10px] text-foreground/50">{data.date}</p>
-                                    </div>
-                                );
-                            }
-                            return null;
-                        }}
-                    />
-                    {/* استفاده از نوع monotone برای ایجاد منحنیِ نرم و هلالی */}
-                    <Area
-                        type="monotone"
-                        dataKey="amount"
-                        stroke="hsl(var(--primary))"
-                        strokeWidth={3}
-                        fillOpacity={1}
-                        fill="url(#colorAmount)"
-                        dot={{ r: 4, fill: "hsl(var(--primary))" }}
-                        activeDot={{ r: 6, stroke: "hsl(var(--card))", strokeWidth: 2 }}
-                    />
-                </AreaChart>
-            </ResponsiveContainer>
-        </div>
+        <>
+            <p className="mt-3 text-sm text-foreground/65">فروش این بازه: <strong>{fa.format(total)} تومان</strong></p>
+            {total === 0 ? <p className="grid min-h-56 place-items-center text-sm text-foreground/65">در این بازه فروش تأییدشده‌ای ثبت نشده است.</p> :
+                <div className="mt-3 h-60 w-full" dir="ltr">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={data} margin={{ top: 10, right: 10, left: 6, bottom: 0 }}>
+                            <CartesianGrid vertical={false} stroke="var(--border)" />
+                            <XAxis dataKey="date" minTickGap={20} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                            <YAxis tickFormatter={(amount) => new Intl.NumberFormat("fa-IR", { notation: "compact" }).format(Number(amount))} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                            <Tooltip formatter={(value) => [`${fa.format(Number(value))} تومان`, "فروش"]} />
+                            <Area type="monotone" dataKey="amount" fill="#A8D5BC" fillOpacity={0.4} stroke="#237555" strokeWidth={2} isAnimationActive={false} />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                </div>}
+        </>
     );
 }

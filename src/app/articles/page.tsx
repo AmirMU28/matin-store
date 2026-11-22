@@ -1,29 +1,45 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { BookOpen, Calendar, ArrowLeft, Clock } from "lucide-react";
-import { Metadata } from "next";
+import Image from "next/image";
+import { notFound, permanentRedirect } from "next/navigation";
+import { catalogPage, catalogPageSize, listingPath, type CatalogQuery } from "@/lib/catalog-pagination";
+import { detailPath, imageUrl, pageMetadata } from "@/lib/seo";
+import CatalogPagination from "@/components/storefront/CatalogPagination";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-    title: "مجله سلامت و خواب | کالای خواب متین",
-    description: "نکات تخصصی، راهنمای خرید و مقالات آموزشی برای تجربه خوابی آرام‌تر و باکیفیت‌تر.",
-    alternates: {
-        canonical: "https://matinhomee.ir/articles",
-    },
-};
+type Props = { searchParams: Promise<CatalogQuery> };
+
+export async function generateMetadata({ searchParams }: Props) {
+    const page = catalogPage((await searchParams).page);
+    return pageMetadata({
+        title: `مجله سلامت و خواب${page > 1 ? `، صفحه ${page.toLocaleString("fa-IR")}` : ""} | متین هوم`,
+        description: "نکات تخصصی، راهنمای خرید و مقالات آموزشی برای تجربه خوابی آرام‌تر.",
+        path: listingPath("/articles", page),
+    });
+}
 
 // تابع کمکی برای پاک کردن تگ‌های HTML از متن خلاصه
 const stripHtml = (html: string) => html.replace(/<[^>]*>?/gm, "").replace(/&nbsp;/g, " ").trim();
 
-export default async function ArticlesPage() {
-    const dbArticlesRaw = await db.article.findMany({
-        where: {
-            isPublished: true,
-            createdAt: { lte: new Date() }
-        },
-        orderBy: { createdAt: "desc" }
-    });
+export default async function ArticlesPage({ searchParams }: Props) {
+    const query = await searchParams;
+    const page = catalogPage(query.page);
+    if (query.page !== undefined && (page === 1 || query.page !== String(page))) {
+        permanentRedirect(listingPath("/articles", page));
+    }
+    const where = { isPublished: true, createdAt: { lte: new Date() } };
+    const [count, dbArticlesRaw] = await Promise.all([
+        db.article.count({ where }),
+        db.article.findMany({
+            where, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            skip: (page - 1) * catalogPageSize, take: catalogPageSize,
+            select: { id: true, title: true, slug: true, content: true, image: true, metaDesc: true, createdAt: true },
+        }),
+    ]);
+    const pages = Math.ceil(count / catalogPageSize);
+    if (page > 1 && page > pages) notFound();
 
     const articles = dbArticlesRaw.map((article) => {
         const cleanText = stripHtml(article.content);
@@ -32,7 +48,7 @@ export default async function ArticlesPage() {
         return {
             id: article.id,
             title: article.title,
-            image: article.image,
+            image: article.image ? imageUrl(article.image) : null,
             excerpt: article.metaDesc || (cleanText.length > 130 ? cleanText.substring(0, 130) + "..." : cleanText),
             date: new Date(article.createdAt).toLocaleDateString("fa-IR", { day: "numeric", month: "long", year: "numeric" }),
             readTime: `${estimatedReadTime} دقیقه مطالعه`,
@@ -72,13 +88,9 @@ export default async function ArticlesPage() {
                             className="bg-card rounded-3xl border border-border/50 shadow-sm overflow-hidden flex flex-col group hover:shadow-xl hover:border-primary/50 transition-all duration-300"
                         >
                             {/* تصویر جلد مقاله */}
-                            <Link href={`/articles/${article.slug}`} className="relative aspect-[16/9] w-full bg-secondary/5 overflow-hidden flex items-center justify-center">
+                            <Link href={detailPath("articles", article.slug)} className="relative aspect-[16/9] w-full bg-secondary/5 overflow-hidden flex items-center justify-center">
                                 {article.image ? (
-                                    <img
-                                        src={article.image}
-                                        alt={article.title}
-                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                    />
+                                    <Image src={article.image} alt={article.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px" unoptimized={!article.image.startsWith("/")} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                                 ) : (
                                     <>
                                         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-secondary/10 group-hover:scale-110 transition-transform duration-700" />
@@ -103,7 +115,7 @@ export default async function ArticlesPage() {
                                     </span>
                                 </div>
 
-                                <Link href={`/articles/${article.slug}`}>
+                                <Link href={detailPath("articles", article.slug)}>
                                     <h2 className="text-lg font-black text-foreground mb-3 group-hover:text-primary transition-colors leading-snug line-clamp-2">
                                         {article.title}
                                     </h2>
@@ -115,7 +127,7 @@ export default async function ArticlesPage() {
 
                                 <div className="mt-auto pt-4 border-t border-border/40 flex items-center justify-between">
                                     <Link
-                                        href={`/articles/${article.slug}`}
+                                        href={detailPath("articles", article.slug)}
                                         className="text-sm font-bold text-primary hover:text-primary/80 flex items-center gap-1 transition-colors group/link"
                                     >
                                         مطالعه مقاله
@@ -127,6 +139,7 @@ export default async function ArticlesPage() {
                     ))}
                 </div>
             )}
+            <CatalogPagination path="/articles" page={page} pages={pages} />
         </main>
     );
 }

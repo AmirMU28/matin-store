@@ -1,13 +1,23 @@
+import { getStoreCategories } from "@/lib/store-categories";
+import { readdir } from "node:fs/promises";
+import path from "node:path";
+import Image from "next/image";
+import { detailPath, pageMetadata } from "@/lib/seo";
 import Link from "next/link";
-import { db } from "@/lib/db";
 import { Box } from "lucide-react";
 
 // این خط باعث می‌شود صفحه کش نشود و همیشه دسته‌بندی‌های جدید را فوری نشان دهد
 export const dynamic = "force-dynamic";
 
+export const metadata = pageMetadata({ title: "دسته‌بندی‌های کالای خواب | متین هوم", description: "انواع روتختی، بالش، پتو و حوله را بر اساس دسته‌بندی فروشگاه متین هوم پیدا کنید.", path: "/categories" });
+
 export default async function CategoriesPage() {
     // خواندن تمام دسته‌بندی‌ها از دیتابیس (بدون مرتب‌سازی بر اساس تاریخ)
-    const categories = await db.category.findMany();
+    const [categories, files] = await Promise.all([
+        getStoreCategories(),
+        readdir(path.join(process.cwd(), "public", "images", "categories")).catch(() => []),
+    ]);
+    const images = new Set(files);
 
     return (
         <div className="container mx-auto px-4 py-12 min-h-screen">
@@ -23,14 +33,11 @@ export default async function CategoriesPage() {
                     {categories.map((category) => (
                         <Link
                             key={category.id}
-                            href={`/category/${category.slug}`}
+                            href={detailPath("category", category.slug)}
                             className="relative group h-48 md:h-64 rounded-3xl overflow-hidden flex items-end justify-center pb-6 shadow-sm hover:shadow-xl transition-transform duration-300 bg-secondary/10"
                         >
-                            {/* ۱. عکس پس‌زمینه که اسمش را مستقیما از slug می‌گیرد */}
-                            <div
-                                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                                style={{ backgroundImage: `url('/images/categories/${category.slug}.jpg')` }}
-                            ></div>
+                            <Image src={images.has(`${category.slug}.jpg`) ? detailPath("images/categories", `${category.slug}.jpg`) : "/images/categories/banner-1.jpg"}
+                                alt="" fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw" className="object-cover" />
 
                             {/* ۲. گرادیانت تیره از پایین به بالا برای خوانایی قطعی متن روی هر عکسی */}
                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>

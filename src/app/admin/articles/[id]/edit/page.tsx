@@ -1,14 +1,18 @@
+import AdminActionForm from "@/components/admin/AdminActionForm";
+import ArticlePreview from "@/components/admin/ArticlePreview";
+import { sanitizeRichText } from "@/lib/rich-text";
+import { catalogImage } from "@/lib/catalog-validation";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FileText, ArrowRight, Save, CalendarClock } from "lucide-react";
+import { FileText, ArrowRight, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import ArticleImageUploader from "@/components/admin/ArticleImageUploader";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,6 +24,18 @@ export default async function EditArticlePage({ params }: Props) {
     });
 
     if (!article) redirect("/admin/articles");
+
+    async function previewArticle(data: FormData) {
+        "use server";
+        const session = await getServerSession(authOptions);
+        if (session?.user?.role !== "ADMIN") throw new Error("Access denied");
+        const image = catalogImage.safeParse({ url: data.get("image") });
+        return {
+            title: String(data.get("title") ?? "").slice(0, 200),
+            html: sanitizeRichText(String(data.get("content") ?? "").slice(0, 500_000)),
+            image: image.success ? image.data.url : null,
+        };
+    }
 
     async function updateArticle(formData: FormData) {
         "use server";
@@ -36,7 +52,10 @@ export default async function EditArticlePage({ params }: Props) {
         const isPublished = formData.get("isPublished") === "on";
         const publishDate = formData.get("publishDate") as string;
 
-        const parsedDate = publishDate ? new Date(publishDate) : new Date();
+        const parsedDate = publishDate ? new Date(`${publishDate}+03:30`) : new Date();
+        if (!title || title.length > 200 || typeof content !== "string" || content.length > 500_000 || Number.isNaN(+parsedDate)) {
+            return { text: "عنوان، متن یا تاریخ انتشار نامعتبر است.", error: true };
+        }
 
         const updated = await db.article.update({
             where: { id: resolvedParams.id },
@@ -54,10 +73,15 @@ export default async function EditArticlePage({ params }: Props) {
         revalidatePath("/admin/articles");
         revalidatePath("/articles");
         revalidatePath(`/articles/${updated.slug}`);
-        redirect("/admin/articles");
+        revalidatePath(`/admin/articles/${resolvedParams.id}/edit`);
+        return { text: "مقاله ذخیره شد." };
     }
 
-    const localDateStr = new Date(new Date(article.createdAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const dateParts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(article.createdAt).map(({ type, value }) => [type, value]));
+    const localDateStr = `${dateParts.year}-${dateParts.month}-${dateParts.day}T${dateParts.hour}:${dateParts.minute}`;
 
     return (
         <div className="max-w-4xl mx-auto space-y-8 px-4 sm:px-6 py-6">
@@ -72,7 +96,7 @@ export default async function EditArticlePage({ params }: Props) {
                 </Link>
             </div>
 
-            <form action={updateArticle} className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
+            <AdminActionForm action={updateArticle} label="ذخیره مقاله" fieldsClassName="grid gap-5" className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {/* ستون اصلی: محتوا و عکس جلد */}
                     <div className="md:col-span-2 space-y-6">
@@ -149,11 +173,9 @@ export default async function EditArticlePage({ params }: Props) {
                 </div>
 
                 <div className="pt-6 border-t border-border/50 flex justify-end">
-                    <Button type="submit" className="h-12 px-10 rounded-2xl font-bold text-sm shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-transform gap-2">
-                        <Save className="w-4 h-4" /> ذخیره و بروزرسانی
-                    </Button>
+                    <ArticlePreview preview={previewArticle} />
                 </div>
-            </form>
+            </AdminActionForm>
         </div>
     );
 }

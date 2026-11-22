@@ -1,7 +1,19 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
+
+export async function GET() {
+    const session = await getServerSession(authOptions);
+    const headers = { "Cache-Control": "private, no-store" };
+    if (!session?.user?.id) return NextResponse.json({ productIds: [] }, { status: 401, headers });
+
+    const items = await db.wishlist.findMany({
+        where: { userId: session.user.id, product: { isArchived: false } },
+        select: { productId: true },
+    });
+    return NextResponse.json({ productIds: items.map(({ productId }) => productId) }, { headers });
+}
 
 export async function POST(req: Request) {
     try {

@@ -1,8 +1,14 @@
+import { sanitizeRichText } from "@/lib/rich-text";
 import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 import ImageGallery from "@/components/storefront/ImageGallery";
 import VariantSelector from "@/components/storefront/VariantSelector";
-import { Metadata } from "next";
+import { cache } from "react";
+import Link from "next/link";
+import { catalogCard } from "@/lib/catalog-card";
+import { defaultProductVariant, discountedPrice } from "@/lib/product-pricing";
+import { saleQuantityLimit } from "@/lib/sale-quantity";
+import { breadcrumbSchema, decodeRouteSlug, detailPath, imageUrl, pageMetadata, serializeJsonLd, siteName, siteUrl } from "@/lib/seo";
 import ProductReviews from "@/components/storefront/ProductReviews";
 
 type Props = {
@@ -14,100 +20,55 @@ export const revalidate = 3600;
 // تابع کمکی برای پاک کردن تگ‌های HTML از توضیحات
 const stripHtml = (html: string) => html.replace(/<[^>]*>?/gm, '');
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const resolvedParams = await params;
-    const decodedSlug = decodeURIComponent(resolvedParams.slug);
-
-    const product = await db.product.findUnique({
-        where: { slug: decodedSlug, isArchived: false },
-        include: { images: true }
-    });
-
-    if (!product) return { title: "محصول یافت نشد" };
-
-    const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
-
-    // ۱. پاکسازی HTML از متن برای سئوی تمیز
-    const cleanDescription = product.description ? stripHtml(product.description) : "";
-
-    const seoTitle = `${product.name} | فروشگاه متین`;
-    const seoDesc = cleanDescription
-        ? cleanDescription.substring(0, 150) + "..."
-        : `خرید ${product.name} با بهترین قیمت و کیفیت از فروشگاه متین`;
-
-    return {
-        title: seoTitle,
-        description: seoDesc,
-        // ۲. تگ Canonical برای جلوگیری از محتوای تکراری
-        alternates: {
-            canonical: `https://matinhomee.ir/products/${product.slug}`,
-        },
-        openGraph: {
-            title: seoTitle,
-            description: seoDesc,
-            url: `https://matinhomee.ir/products/${product.slug}`,
-            siteName: 'کالای خواب متین',
-            images: [
-                {
-                    url: mainImage,
-                    width: 800,
-                    height: 600,
-                    alt: product.name,
-                }
-            ],
-            locale: 'fa_IR',
-            type: 'website',
-        },
+const getProduct = cache(async (slug: string) => {
+    const decoded = decodeRouteSlug(slug);
+    const select = {
+        ...catalogCard,
+        description: true,
+        category: { select: { name: true, slug: true } },
+        images: { orderBy: [{ isMain: "desc" as const }, { id: "asc" as const }], select: { id: true, url: true, isMain: true } },
     };
+    const lookup = (key: string) => db.product.findUnique({ where: { slug: key, isArchived: false }, select });
+    return await lookup(slug) ?? (decoded === slug ? null : lookup(decoded));
+});
+
+export async function generateMetadata({ params }: Props) {
+    const product = await getProduct((await params).slug);
+    if (!product) notFound();
+    return pageMetadata({
+        title: `${product.name} | متین هوم`,
+        description: stripHtml(product.description || "").trim().slice(0, 155) || `جزئیات، قیمت و تنوع‌های ${product.name} در متین هوم.`,
+        path: detailPath("products", product.slug),
+        image: product.images[0]?.url,
+    });
 }
 
 export default async function ProductDetailPage({ params }: Props) {
-    const resolvedParams = await params;
-    const decodedSlug = decodeURIComponent(resolvedParams.slug);
+    const product = await getProduct((await params).slug);
+    if (!product) notFound();
 
-    const product = await db.product.findUnique({
-        where: { slug: decodedSlug, isArchived: false },
-        include: {
-            images: true,
-            variants: {
-                include: {
-                    options: {
-                        include: {
-                            option: {
-                                include: { attribute: true }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    });
-
-    if (!product) {
-        notFound();
-    }
-
-    // ۳. جادوی JSON-LD (Schema Markup) برای ریچ اسنیپتِ گوگل
+    const path = detailPath("products", product.slug);
+    const categoryPath = detailPath("category", product.category.slug);
+    const variants = product.variants.filter(({ isActive }) => isActive);
+    const selected = defaultProductVariant(variants);
+    const price = discountedPrice(selected?.price ?? product.basePrice, selected?.discountPercent ?? 0, product.discountPercent);
+    const stock = saleQuantityLimit(product.availability, selected?.stockCount ?? product.stock);
+    const showsOffer = product.availability !== "UNAVAILABLE" && (product.variants.length === 0 || variants.length > 0) && price > 0;
     const jsonLd = {
         "@context": "https://schema.org",
         "@type": "Product",
-        "name": product.name,
-        "image": product.images.map(img => img.url), // 🌟 عالی: ارسال تمام عکس‌ها
-        "description": product.description ? stripHtml(product.description) : `خرید ${product.name}`,
-        "sku": product.variants?.[0]?.sku || product.id, // 🌟 عالی: گوگل عاشق SKU است
-        "offers": {
+        name: product.name,
+        image: (product.images.length ? product.images.map(({ url }) => url) : [null]).map((url) => siteUrl(imageUrl(url))),
+        description: stripHtml(product.description || "").trim() || product.name,
+        ...(selected ? { sku: selected.sku } : {}),
+        ...(showsOffer ? { offers: {
             "@type": "Offer",
-            "url": `https://matinhomee.ir/products/${product.slug}`,
-            "priceCurrency": "IRR", // ⚠️ اصلاح حیاتی: ربات گوگل فقط ریال (IRR) را می‌فهمد
-            "price": product.basePrice * 10, // ⚠️ اصلاح حیاتی: چون واحد IRR شد، قیمت پایه تومانت باید ضربدر 10 شود
-            "availability": product.stock > 0
-                ? "https://schema.org/InStock"
-                : "https://schema.org/OutOfStock", // 🌟 بررسی موجودی به این شکل منطقی‌تر است
-            "seller": {
-                "@type": "Organization",
-                "name": "کالای خواب متین"
-            }
-        }
+            url: siteUrl(path),
+            priceCurrency: "IRR",
+            price: price * 10,
+            availability: product.availability === "SOURCED" ? "https://schema.org/BackOrder" : stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            seller: { "@type": "Organization", name: siteName },
+        } } : {}),
     };
 
     return (
@@ -116,9 +77,15 @@ export default async function ProductDetailPage({ params }: Props) {
             {/* تزریق کدهای مخفی JSON-LD به هدرِ این صفحه */}
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
             />
 
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema([
+                { title: "دسته‌بندی‌ها", path: "/categories" },
+                { title: product.category.name, path: categoryPath },
+                { title: product.name, path },
+            ])) }} />
+            <Link href={categoryPath} className="mb-4 inline-block text-sm underline">{product.category.name}</Link>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <div className="space-y-4">
                     <ImageGallery images={product.images} productName={product.name} />
@@ -129,12 +96,12 @@ export default async function ProductDetailPage({ params }: Props) {
                         <h1 className="text-3xl font-black text-foreground">{product.name}</h1>
                         <div
                             className="text-sm text-foreground/60 mt-4 leading-relaxed whitespace-pre-wrap prose max-w-none"
-                            dangerouslySetInnerHTML={{ __html: product.description || "" }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description || "") }}
                         />
                     </div>
 
                     <div className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm">
-                        <VariantSelector product={product} />
+                        <VariantSelector key={product.id} product={product} />
                     </div>
 
                     <div className="border-t border-border/50 pt-6">

@@ -1,13 +1,29 @@
+import AdminActionForm from "@/components/admin/AdminActionForm";
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Trash2, Layers, Plus, Save } from "lucide-react";
+import { Layers, Plus } from "lucide-react";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 
 type Props = { params: Promise<{ id: string }> };
+
+function variantValues(formData: FormData, suffix = "") {
+    function integer(field: string, minimum: number, maximum: number) {
+        const value = formData.get(field + suffix);
+        if (typeof value !== "string" || !/^-?\d+$/.test(value)) return NaN;
+        const n = Number(value);
+        return Number.isInteger(n) && n >= minimum && n <= maximum ? n : NaN;
+    }
+    const price = integer("price", 1, 2147483647);
+    const stockCount = integer("stockCount", -2147483648, 2147483647);
+    const discountPercent = integer("discountPercent", 0, 100);
+    return [price, stockCount, discountPercent].every(Number.isFinite) ? { price, stockCount, discountPercent } : null;
+}
 
 export default async function ManageVariantsPage({ params }: Props) {
     const resolvedParams = await params;
@@ -15,9 +31,10 @@ export default async function ManageVariantsPage({ params }: Props) {
 
     // ۱. دریافت محصول و واریانت‌های فعلی
     const product = await db.product.findUnique({
-        where: { id: productId, isArchived: false },
+        where: { id: productId },
         include: {
             variants: {
+                orderBy: { sku: "asc" },
                 include: {
                     options: {
                         include: {
@@ -28,6 +45,9 @@ export default async function ManageVariantsPage({ params }: Props) {
             }
         }
     });
+
+    if (!product) redirect("/admin/products");
+    const slug = product.slug;
 
     // ۲. دریافت تمام ویژگی‌ها
     const attributes = await db.attribute.findMany({
@@ -42,9 +62,8 @@ export default async function ManageVariantsPage({ params }: Props) {
             throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
         }
 
-        const price = parseInt(formData.get("price") as string);
-        const stockCount = parseInt(formData.get("stockCount") as string);
-        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
+        const values = variantValues(formData);
+        if (!values) return { text: "قیمت، موجودی یا تخفیف نامعتبر است.", error: true };
 
         const optionIds: string[] = [];
         for (const [key, value] of formData.entries()) {
@@ -56,52 +75,53 @@ export default async function ManageVariantsPage({ params }: Props) {
         await db.variant.create({
             data: {
                 productId,
-                price,
-                stockCount,
-                discountPercent,
-                sku: `SKU-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
+                ...values,
+                sku: `SKU-${randomUUID().slice(0, 12).toUpperCase()}`,
                 options: {
                     create: optionIds.map(oId => ({ optionId: oId }))
                 }
             }
         });
         revalidatePath(`/admin/products/${productId}/variants`);
+        revalidatePath(`/products/${slug}`);
+        return { text: "تنوع جدید ساخته شد." };
     }
 
-    // 🔥 اکشن جدید: ویرایش واریانت (موجودی، قیمت و تخفیف)
-    async function updateVariant(formData: FormData) {
+    async function saveVariants(formData: FormData) {
         "use server";
         const session = await getServerSession(authOptions);
-        if (!session?.user || session.user.role !== "ADMIN") {
-            throw new Error("دسترسی غیرمجاز!");
-        }
+        if (session?.user?.role !== "ADMIN") return { text: "دسترسی غیرمجاز است.", error: true };
+        const ids = [...new Set(formData.getAll("variantId"))];
+        if (!ids.length || ids.some((id) => typeof id !== "string")) return { text: "تنوع نامعتبر است.", error: true };
 
-        const variantId = formData.get("variantId") as string;
-        const price = parseInt(formData.get("price") as string);
-        const stockCount = parseInt(formData.get("stockCount") as string);
-        const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
-
-        await db.variant.update({
-            where: { id: variantId },
-            data: { price, stockCount, discountPercent }
+        const changes = ids.map((entry) => {
+            const id = String(entry);
+            return { id, values: variantValues(formData, `:${id}`) };
         });
+        if (changes.some(({ values }) => !values)) return { text: "قیمت، موجودی یا تخفیف یکی از تنوع‌ها نامعتبر است.", error: true };
 
+        await db.$transaction(async (tx) => {
+            for (const { id, values } of changes) {
+                if (!values) throw new Error("Invalid variant values");
+                await tx.variant.update({ where: { id, productId }, data: values });
+            }
+        });
         revalidatePath(`/admin/products/${productId}/variants`);
+        revalidatePath(`/products/${slug}`);
+        return { text: "قیمت، موجودی و تخفیف تنوع‌ها ذخیره شد." };
     }
 
-    // اکشن سوم: حذف واریانت
-    async function deleteVariant(formData: FormData) {
+    async function deactivateVariant(formData: FormData) {
         "use server";
         const session = await getServerSession(authOptions);
-        if (!session?.user || session.user.role !== "ADMIN") {
-            throw new Error("دسترسی غیرمجاز!");
-        }
-        const variantId = formData.get("variantId") as string;
-
-        // نکته امنیتی: اگر این واریانت در فاکتوری باشد، دیتابیس ارور P2003 می‌دهد. 
-        // در صورت نیاز منطقِ پیدا کردن OrderItem را که قبلاً یاد گرفتیم اینجا هم اضافه کن.
-        await db.variant.delete({ where: { id: variantId } });
+        if (session?.user?.role !== "ADMIN") return { text: "دسترسی غیرمجاز است.", error: true };
+        const id = formData.get("variantId");
+        if (typeof id !== "string") return { text: "تنوع نامعتبر است.", error: true };
+        const active = formData.get("active") === "true";
+        await db.variant.update({ where: { id, productId }, data: { isActive: active } });
         revalidatePath(`/admin/products/${productId}/variants`);
+        revalidatePath(`/products/${slug}`);
+        return { text: active ? "تنوع فعال شد." : "تنوع غیرفعال شد. سوابق سفارش حفظ شدند." };
     }
 
     return (
@@ -119,7 +139,7 @@ export default async function ManageVariantsPage({ params }: Props) {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 {/* فرم افزودن */}
-                <form action={addVariant} className="lg:col-span-1 bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-6 h-fit lg:sticky lg:top-6">
+                <AdminActionForm action={addVariant} label="ساخت تنوع" fieldsClassName="grid gap-3" className="lg:col-span-1 bg-card p-6 rounded-3xl border border-border/50 shadow-sm space-y-6 h-fit lg:sticky lg:top-6">
                     <div className="flex items-center gap-2 border-b border-border/50 pb-3">
                         <Plus className="w-5 h-5 text-primary" />
                         <h2 className="font-bold text-sm text-foreground">افزودن تنوع جدید</h2>
@@ -157,8 +177,7 @@ export default async function ManageVariantsPage({ params }: Props) {
                         </div>
                     </div>
 
-                    <Button type="submit" className="w-full h-11 rounded-xl font-bold">ذخیره واریانت</Button>
-                </form>
+                </AdminActionForm>
 
                 {/* لیست و فرم‌های ویرایش سریع */}
                 <div className="lg:col-span-2 space-y-4">
@@ -168,69 +187,35 @@ export default async function ManageVariantsPage({ params }: Props) {
                     </div>
 
                     <div className="grid gap-3">
-                        {product?.variants.map((v) => (
-                            <div key={v.id} className="bg-background p-4 rounded-2xl border border-border/50 flex flex-col gap-4 hover:border-primary/30 transition-colors">
-
-                                {/* اطلاعات پایه (ویژگی‌ها و کد) */}
-                                <div className="flex justify-between items-start">
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {v.options.length === 0 && <span className="text-xs text-foreground/40 italic">بدون ویژگی خاص</span>}
-                                        {v.options.map((vo) => (
-                                            <span key={vo.optionId} className="bg-primary/10 text-primary text-[10px] font-bold px-2.5 py-1 rounded-lg border border-primary/20">
-                                                {vo.option.attribute.name}: {vo.option.value}
-                                            </span>
-                                        ))}
+                        {product.variants.length > 0 && <>
+                            <AdminActionForm action={saveVariants} label="ذخیره همه تنوع‌ها" fieldsClassName="grid gap-3">
+                                {product.variants.map((variant) => (
+                                    <div key={variant.id} className="grid gap-3 rounded-xl border border-border bg-background p-3 sm:grid-cols-3">
+                                        <div className="text-sm font-bold sm:col-span-3">
+                                            {variant.options.map(({ option }) => `${option.attribute.name}: ${option.value}`).join("، ") || "بدون ویژگی"}
+                                            {" · "}<bdi>{variant.sku}</bdi>{!variant.isActive && " · غیرفعال"}
+                                        </div>
+                                        <input name="variantId" type="hidden" value={variant.id} />
+                                        <label className="grid gap-1 text-xs">قیمت (تومان)<Input type="number" min={1} name={`price:${variant.id}`} defaultValue={variant.price} required /></label>
+                                        <label className="grid gap-1 text-xs">موجودی ثبت‌شده<Input type="number" name={`stockCount:${variant.id}`} defaultValue={variant.stockCount} required /></label>
+                                        <label className="grid gap-1 text-xs">درصد تخفیف<Input type="number" min={0} max={100} name={`discountPercent:${variant.id}`} defaultValue={variant.discountPercent} required /></label>
                                     </div>
-                                    <div className="text-[10px] text-foreground/40 font-mono bg-secondary/10 px-2 py-1 rounded-md">
-                                        {v.sku}
-                                    </div>
-                                </div>
-
-                                {/* فرم ویرایش و حذف در یک ردیف */}
-                                <div className="flex items-end justify-between gap-4 mt-2">
-
-                                    {/* فرم ویرایش */}
-                                    <form action={updateVariant} className="flex-1 flex flex-wrap items-end gap-3">
-                                        <input type="hidden" name="variantId" value={v.id} />
-
-                                        <div className="space-y-1 flex-1 min-w-[120px]">
-                                            <label className="text-[10px] font-bold text-foreground/60">قیمت (تومان)</label>
-                                            <Input name="price" type="number" defaultValue={v.price} className="h-9 text-xs dir-ltr text-right" required />
-                                        </div>
-
-                                        <div className="space-y-1 w-20">
-                                            <label className="text-[10px] font-bold text-foreground/60">موجودی</label>
-                                            <Input name="stockCount" type="number" defaultValue={v.stockCount} className="h-9 text-xs dir-ltr text-center font-bold" required />
-                                        </div>
-
-                                        <div className="space-y-1 w-16">
-                                            <label className="text-[10px] font-bold text-red-500/80">تخفیف %</label>
-                                            <Input name="discountPercent" type="number" defaultValue={v.discountPercent} min="0" max="100" className="h-9 text-xs dir-ltr text-center text-red-500 font-bold border-red-500/30" />
-                                        </div>
-
-                                        <Button type="submit" size="sm" variant="secondary" className="h-9 rounded-xl px-3 gap-1 hover:bg-primary hover:text-white">
-                                            <Save className="w-3.5 h-3.5" />
-                                            <span className="text-xs">ثبت</span>
-                                        </Button>
-                                    </form>
-
-                                    {/* فرم حذف */}
-                                    <form action={deleteVariant} className="shrink-0">
-                                        <input type="hidden" name="variantId" value={v.id} />
-                                        <Button
-                                            type="submit"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-9 w-9 p-0 text-destructive hover:bg-destructive hover:text-white rounded-xl transition-colors"
-                                            title="حذف این واریانت"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </Button>
-                                    </form>
-
-                                </div>
-                            </div>
-                        ))}
+                                ))}
+                            </AdminActionForm>
+                            <details className="rounded-xl border border-border p-3">
+                                <summary className="cursor-pointer text-sm font-bold">فعال یا غیرفعال کردن تنوع‌ها</summary>
+                                <ul className="mt-2 divide-y divide-border">
+                                    {product.variants.map((variant) => <li key={variant.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                                        <span>{variant.options.map(({ option }) => option.value).join("، ")} <bdi>{variant.sku}</bdi></span>
+                                        <AdminActionForm action={deactivateVariant} label={variant.isActive ? "غیرفعال کردن" : "فعال کردن"} danger={variant.isActive}
+                                            confirmation={variant.isActive ? `تنوع ${variant.sku} از فروش خارج شود؟ سوابق سفارش حفظ می‌شوند.` : undefined}>
+                                            <input type="hidden" name="variantId" value={variant.id} />
+                                            <input type="hidden" name="active" value={String(!variant.isActive)} />
+                                        </AdminActionForm>
+                                    </li>)}
+                                </ul>
+                            </details>
+                        </>}
 
                         {product?.variants.length === 0 && (
                             <div className="p-8 text-center bg-background rounded-2xl border border-dashed border-border/80">

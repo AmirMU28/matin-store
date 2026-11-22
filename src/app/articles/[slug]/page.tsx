@@ -1,9 +1,12 @@
+import { sanitizeRichText } from "@/lib/rich-text";
 import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Calendar, Clock, User, BookOpen } from "lucide-react";
 import ShareButton from "@/components/storefront/ShareButton";
-import { Metadata } from "next";
+import { cache } from "react";
+import Image from "next/image";
+import { breadcrumbSchema, decodeRouteSlug, detailPath, fallbackImage, imageUrl, pageMetadata, serializeJsonLd, siteName, siteUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -12,64 +15,30 @@ type Props = { params: Promise<{ slug: string }> };
 // تابع کمکی برای پاک کردن تگ‌های HTML جهت استفاده در سئو و محاسبه زمان مطالعه
 const stripHtml = (html: string) => html.replace(/<[^>]*>?/gm, "").replace(/&nbsp;/g, " ").trim();
 
-// 🔥 سئوی داینامیک برای هر مقاله
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const resolvedParams = await params;
-    const decodedSlug = decodeURIComponent(resolvedParams.slug);
+const getArticle = cache(async (slug: string) => {
+    const decoded = decodeRouteSlug(slug);
+    const published = { isPublished: true, createdAt: { lte: new Date() } };
+    const lookup = (key: string) => db.article.findUnique({ where: { slug: key, ...published } });
+    return await lookup(slug) ?? (decoded === slug ? null : lookup(decoded));
+});
 
-    const dbArticle = await db.article.findUnique({
-        where: { slug: decodedSlug }
+export async function generateMetadata({ params }: Props) {
+    const article = await getArticle((await params).slug);
+    if (!article) notFound();
+    return pageMetadata({
+        title: article.metaTitle || `${article.title} | مجله متین هوم`,
+        description: article.metaDesc || stripHtml(article.content).slice(0, 155),
+        path: detailPath("articles", article.slug),
+        image: article.image,
+        article: { publishedTime: article.createdAt.toISOString(), modifiedTime: article.updatedAt.toISOString() },
     });
-
-    if (!dbArticle || !dbArticle.isPublished) {
-        return { title: "مقاله یافت نشد | کالای خواب متین" };
-    }
-
-    const cleanContent = stripHtml(dbArticle.content);
-    const seoTitle = dbArticle.metaTitle || `${dbArticle.title} | مجله متین`;
-    const seoDesc = dbArticle.metaDesc || cleanContent.substring(0, 155) + "...";
-    const ogImage = dbArticle.image || "/images/matin-logo.png";
-
-    return {
-        title: seoTitle,
-        description: seoDesc,
-        alternates: {
-            canonical: `https://matinhomee.ir/articles/${dbArticle.slug}`,
-        },
-        openGraph: {
-            title: seoTitle,
-            description: seoDesc,
-            url: `https://matinhomee.ir/articles/${dbArticle.slug}`,
-            siteName: "کالای خواب متین",
-            type: "article",
-            publishedTime: dbArticle.createdAt.toISOString(),
-            modifiedTime: dbArticle.updatedAt.toISOString(),
-            locale: "fa_IR",
-            images: [
-                {
-                    url: ogImage,
-                    width: 1200,
-                    height: 630,
-                    alt: dbArticle.title,
-                },
-            ],
-        },
-    };
 }
 
 export default async function ArticleDetailPage({ params }: Props) {
-    const resolvedParams = await params;
-    const decodedSlug = decodeURIComponent(resolvedParams.slug);
-
-    const dbArticle = await db.article.findUnique({
-        where: { slug: decodedSlug }
-    });
-
-    // اگر مقاله وجود نداشت یا هنوز منتشر نشده بود، صفحه ۴۰۴ نشان بده
-    if (!dbArticle || !dbArticle.isPublished || new Date(dbArticle.createdAt) > new Date()) {
-        notFound();
-    }
-
+    const dbArticle = await getArticle((await params).slug);
+    if (!dbArticle) notFound();
+    const path = detailPath("articles", dbArticle.slug);
+    const cover = dbArticle.image ? imageUrl(dbArticle.image) : null;
     const cleanText = stripHtml(dbArticle.content);
     const estimatedReadTime = Math.max(1, Math.ceil(cleanText.length / 800));
     const formattedDate = new Date(dbArticle.createdAt).toLocaleDateString("fa-IR", {
@@ -83,20 +52,21 @@ export default async function ArticleDetailPage({ params }: Props) {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": dbArticle.title,
-        "image": dbArticle.image ? [`https://matinhomee.ir${dbArticle.image}`] : [],
+        ...(cover ? { image: [siteUrl(cover)] } : {}),
+        mainEntityOfPage: siteUrl(path),
         "datePublished": dbArticle.createdAt.toISOString(),
         "dateModified": dbArticle.updatedAt.toISOString(),
         "author": {
             "@type": "Organization",
             "name": "تحریریه کالای خواب متین",
-            "url": "https://matinhomee.ir"
+            "url": siteUrl("/")
         },
         "publisher": {
             "@type": "Organization",
-            "name": "کالای خواب متین",
+            "name": siteName,
             "logo": {
                 "@type": "ImageObject",
-                "url": "https://matinhomee.ir/images/matin-logo.png"
+                "url": siteUrl(fallbackImage)
             }
         },
         "description": dbArticle.metaDesc || cleanText.substring(0, 155)
@@ -107,8 +77,11 @@ export default async function ArticleDetailPage({ params }: Props) {
             {/* تزریق اسکیمای سئو */}
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
             />
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema([
+                { title: "مجله متین هوم", path: "/articles" }, { title: dbArticle.title, path },
+            ])) }} />
 
             {/* بخش هدر گرافیکی مقاله */}
             <div className="bg-secondary/5 border-b border-border/50 pt-8 pb-12 md:py-14">
@@ -152,13 +125,10 @@ export default async function ArticleDetailPage({ params }: Props) {
             {/* بدنه مقاله و تصویر جلد */}
             <div className="max-w-4xl mx-auto px-4 sm:px-6 -mt-6 md:-mt-8">
                 {/* نمایش تصویر جلد در صورت وجود */}
-                {dbArticle.image && (
-                    <div className="mb-8 rounded-3xl overflow-hidden border border-border/50 shadow-lg bg-card aspect-[16/9]">
-                        <img
-                            src={dbArticle.image}
-                            alt={dbArticle.title}
-                            className="w-full h-full object-cover"
-                        />
+                {cover && (
+                    <div className="relative mb-8 rounded-3xl overflow-hidden border border-border/50 shadow-lg bg-card aspect-[16/9]">
+                        <Image src={cover} alt={dbArticle.title} fill sizes="(max-width: 896px) 100vw, 896px"
+                            loading="eager" fetchPriority="high" unoptimized={!cover.startsWith("/")} className="object-cover" />
                     </div>
                 )}
 
@@ -166,7 +136,7 @@ export default async function ArticleDetailPage({ params }: Props) {
                 <article className="bg-card p-6 sm:p-8 md:p-10 rounded-3xl border border-border/50 shadow-sm">
                     <div
                         className="prose prose-sm sm:prose-base max-w-none text-foreground/85 leading-loose prose-headings:font-black prose-headings:text-foreground prose-a:text-primary prose-img:rounded-2xl"
-                        dangerouslySetInnerHTML={{ __html: dbArticle.content }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeRichText(dbArticle.content) }}
                     />
 
                     {/* فوتر مقاله و اشتراک‌گذاری */}

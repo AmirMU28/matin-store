@@ -1,51 +1,36 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { z } from "zod";
+import { catalogId, catalogImage } from "@/lib/catalog-validation";
 import { db } from "@/lib/db";
+
+const productImage = catalogImage.extend({ productId: catalogId.optional() });
+const imageInput = z.union([productImage, z.array(productImage).min(1).max(30)]);
 
 export async function POST(req: Request) {
     try {
-        const body = await req.json();
-
-        // ۱. بررسی اینکه آیا کاربر یک عکس فرستاده یا آرایه‌ای از چند عکس
-        const imagesInput = Array.isArray(body) ? body : [body];
-
-        // ۲. استخراج آیدی محصول (یا فرانت‌اند آن را مستقیم فرستاده، یا داخل آبجکت عکس است)
-        const productId = body.productId || imagesInput[0]?.productId;
-
-        // گارد امنیتی: اگر آیدی محصول پیدا نشد ارور بده
-        if (!productId) {
-            return NextResponse.json(
-                { error: "آیدی محصول (productId) برای ثبت عکس الزامی است." },
-                { status: 400 }
-            );
+        const session = await getServerSession(authOptions);
+        if (session?.user?.role !== "ADMIN") {
+            return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 403 });
         }
 
-        // فیلتر کردن ورودی‌هایی که واقعاً URL دارند تا دیتابیس ارور ندهد
-        const validImages = imagesInput.filter((img: any) => img.url);
-
-        if (validImages.length === 0) {
-            return NextResponse.json(
-                { error: "هیچ تصویر معتبری برای آپلود یافت نشد." },
-                { status: 400 }
-            );
+        const parsed = imageInput.safeParse(await req.json().catch(() => null));
+        if (!parsed.success) {
+            return NextResponse.json({ error: "اطلاعات تصویر نامعتبر است." }, { status: 400 });
         }
 
-        // ۳. ثبت دسته‌جمعی عکس‌ها در دیتابیس با کمک createMany
-        const createdImages = await db.productImage.createMany({
-            data: validImages.map((img: any) => ({
-                url: img.url,
-                isMain: img.isMain || false,
-                productId: productId,
-            })),
+        const images = Array.isArray(parsed.data) ? parsed.data : [parsed.data];
+        const productId = images[0].productId;
+        if (!productId || images.some((image) => image.productId && image.productId !== productId)) {
+            return NextResponse.json({ error: "آیدی محصول نامعتبر است." }, { status: 400 });
+        }
+        const result = await db.productImage.createMany({
+            data: images.map(({ url, isMain }) => ({ url, isMain, productId })),
         });
-
-        return NextResponse.json({
-            message: "تصاویر با موفقیت اضافه شدند",
-            count: createdImages.count,
-        });
-    } catch (error: any) {
-        return NextResponse.json(
-            { error: "خطا در افزودن تصاویر", details: error.message },
-            { status: 500 }
-        );
+        return NextResponse.json({ message: "تصاویر اضافه شدند.", count: result.count });
+    } catch {
+        console.error("Product image creation failed");
+        return NextResponse.json({ error: "خطا در افزودن تصاویر" }, { status: 500 });
     }
 }

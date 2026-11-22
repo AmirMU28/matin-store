@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { detailPath, imageUrl } from "@/lib/seo";
+import { discountedPrice } from "@/lib/product-pricing";
 import { ShoppingBag } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
 // دقت کن آدرس دهی‌ها درست باشد
@@ -9,12 +11,11 @@ import VariantSelector from "@/components/storefront/VariantSelector";
 import WishlistButton from "@/components/storefront/WishlistButton";
 
 export default function ProductCard({ product }: { product: any }) {
-    const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
+    const mainImage = imageUrl(product.images?.find((image: { isMain?: boolean }) => image.isMain)?.url ?? product.images?.[0]?.url);
     const originalPrice = product.basePrice;
     const discount = product.discountPercent || 0;
-    const finalPrice = discount > 0
-        ? originalPrice - Math.floor((originalPrice * discount) / 100)
-        : originalPrice;
+    const finalPrice = discountedPrice(originalPrice, 0, discount);
+    const path = detailPath("products", product.slug);
 
     return (
         <div className="w-[160px] sm:w-[240px] shrink-0 snap-start group flex flex-col relative bg-card rounded-2xl border border-border/50 hover:shadow-lg hover:border-primary/30 transition-all duration-300 pb-3">
@@ -31,12 +32,12 @@ export default function ProductCard({ product }: { product: any }) {
                 <WishlistButton productId={product.id} />
 
                 {/* عکس محصول */}
-                <Link href={`/products/${product.slug}`} aria-label={`مشاهده جزئیات ${product.name}`} title={`مشاهده جزئیات ${product.name}`} className="block w-full h-full">
+                <Link prefetch={false} href={path} aria-label={`مشاهده جزئیات ${product.name}`} title={`مشاهده جزئیات ${product.name}`} className="block w-full h-full">
                     <Image
                         src={mainImage}
                         alt={`تصویر ${product.name}`}
                         fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        sizes="(max-width: 639px) 160px, 240px" unoptimized={!mainImage.startsWith("/")}
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                 </Link>
@@ -51,7 +52,7 @@ export default function ProductCard({ product }: { product: any }) {
                             <DialogTitle className="sr-only">خرید {product.name}</DialogTitle>
                             <div className="flex gap-4 items-center border-b border-border/50 pb-4 mb-4">
                                 <div className="w-20 h-20 relative rounded-xl overflow-hidden bg-secondary/10 shrink-0 border border-border/30">
-                                    <Image src={mainImage} alt={`تصویر ${product.name}`} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
+                                    <Image src={mainImage} alt={`تصویر ${product.name}`} fill sizes="80px" unoptimized={!mainImage.startsWith("/")} className="object-cover" />
                                 </div>
                                 <div>
                                     <h3 className="font-black text-sm sm:text-base leading-tight">{product.name}</h3>
@@ -65,7 +66,7 @@ export default function ProductCard({ product }: { product: any }) {
             </div>
 
             {/* مشخصات محصول */}
-            <Link href={`/products/${product.slug}`} className="flex flex-col px-3 flex-1 justify-between">
+            <Link prefetch={false} href={path} className="flex flex-col px-3 flex-1 justify-between">
                 <h3 className="font-bold text-xs sm:text-sm text-foreground/80 line-clamp-2 group-hover:text-primary transition-colors">
                     {product.name}
                 </h3>

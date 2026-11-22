@@ -1,8 +1,33 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { zarinpal } from "@/lib/zarinpal";
+import { authOptions } from "@/lib/auth";
+import { zarinpal, paymentUrl } from "@/lib/zarinpal";
+import { saleQuantityLimit } from "@/lib/sale-quantity";
+import { createHash, randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
+
+const checkoutSchema = z.object({
+    requestId: z.uuid(),
+    items: z.array(z.object({
+        id: z.string().trim().min(1).max(128),
+        quantity: z.number().int().positive().max(2147483647),
+    })).min(1).max(100),
+    receiver: z.string().trim().min(1).max(120),
+    phone: z.string().trim().regex(/^09\d{9}$/),
+    province: z.string().trim().min(1).max(100),
+    city: z.string().trim().min(1).max(100),
+    address: z.string().trim().min(1).max(1000),
+    postalCode: z.string().trim().regex(/^(?:\d{10})?$/).default(""),
+});
+
+function previousCheckout(order: { status: string; authority: string | null; refId: string | null }) {
+    if (order.status === "PENDING" && order.authority && !order.refId) {
+        return NextResponse.json({ success: true, paymentUrl: paymentUrl(order.authority) });
+    }
+    return NextResponse.json({ error: "این درخواست قبلاً ثبت شده است. وضعیت سفارش را بررسی کنید." }, { status: 409 });
+}
 
 export async function POST(req: Request) {
     try {
@@ -12,21 +37,23 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "برای ثبت سفارش ابتدا وارد سایت شوید." }, { status: 401 });
         }
 
-        const body = await req.json();
-        // 🔥 گرفتن فیلدهای دقیق آدرس که از فرم فرستاده می‌شود
-        const { items, shippingAddress, receiver, phone, province, city, address, postalCode } = body;
-
-        if (!items || items.length === 0) {
-            return NextResponse.json({ error: "سبد خرید شما خالی است." }, { status: 400 });
+        const parsed = checkoutSchema.safeParse(await req.json().catch(() => null));
+        if (!parsed.success) {
+            return NextResponse.json({ error: "اطلاعات سبد خرید یا نشانی نامعتبر است." }, { status: 400 });
         }
+        const { requestId, items, receiver, phone, province, city, address, postalCode } = parsed.data;
+        const orderId = createHash("sha256").update(JSON.stringify([session.user.id, requestId])).digest("hex");
+        const previous = await db.order.findUnique({ where: { id: orderId } });
+        if (previous) return previousCheckout(previous);
+
+        const shippingAddress = `استان ${province}، شهر ${city}، ${address} - کد پستی: ${postalCode} - گیرنده: ${receiver} - تلفن گیرنده: ${phone}`;
 
         let calculatedTotalAmount = 0;
-        const validatedItems = [];
+        const validatedItems = new Map<string, { quantity: number; priceAtSale: number; originalPrice: number; variant: { connect: { id: string } } }>();
 
         // بررسی موجودی و محاسبه دقیق قیمت
         for (const item of items) {
-            // 🔥 اینجا : any را اضافه کردیم تا تایپ‌اسکریپت دیگر ارور ندهد
-            let variant: any = await db.variant.findUnique({
+            let variant = await db.variant.findUnique({
                 where: { id: item.id },
                 include: { product: true }
             });
@@ -34,24 +61,27 @@ export async function POST(req: Request) {
             // ۲. اگر پیدا نشد، یعنی کاربر محصول "ساده" خریده و item.id همان آیدی محصول است
             if (!variant) {
                 const product = await db.product.findUnique({
-                    where: { id: item.id }
+                    where: { id: item.id, isArchived: false }
                 });
 
-                if (!product) {
-                    return NextResponse.json({ error: `محصول (تنوع: ${item.variantName}) یافت نشد.` }, { status: 400 });
+                if (!product || product.availability === "UNAVAILABLE") {
+                    return NextResponse.json({ error: "محصول یافت نشد." }, { status: 400 });
                 }
 
                 // می‌گردیم ببینیم آیا قبلاً برای این محصول تنوع پیش‌فرض ساخته‌ایم؟
                 let defaultVariant = await db.variant.findFirst({
-                    where: { productId: product.id }
+                    where: { productId: product.id },
+                    orderBy: [{ isActive: "desc" }, { id: "asc" }],
                 });
 
                 // اگر نداشت، همین الان یک تنوعِ مخفی برایش می‌سازیم
                 if (!defaultVariant) {
-                    defaultVariant = await db.variant.create({
-                        data: {
+                    defaultVariant = await db.variant.upsert({
+                        where: { sku: `DEFAULT-${product.id}` },
+                        update: {},
+                        create: {
                             productId: product.id,
-                            sku: `DEFAULT-${product.id.substring(0, 6)}`,
+                            sku: `DEFAULT-${product.id}`,
                             price: product.basePrice,
                             stockCount: product.stock > 0 ? product.stock : 999, // جلوگیری از خطای موجودی
                         }
@@ -62,8 +92,12 @@ export async function POST(req: Request) {
                 variant = { ...defaultVariant, product: product };
             }
 
-            // ۳. بررسی موجودی و ادامه مسیر
-            if (variant.stockCount < item.quantity) {
+            if (!variant.isActive || variant.product.isArchived || variant.product.availability === "UNAVAILABLE") {
+                return NextResponse.json({ error: "این محصول قابل سفارش نیست." }, { status: 400 });
+            }
+
+            const quantity = (validatedItems.get(variant.id)?.quantity ?? 0) + item.quantity;
+            if (saleQuantityLimit(variant.product.availability, variant.stockCount) < quantity) {
                 return NextResponse.json({ error: `موجودی محصول "${variant.product.name}" کافی نیست.` }, { status: 400 });
             }
 
@@ -76,82 +110,84 @@ export async function POST(req: Request) {
                 ? originalPrice - Math.floor((originalPrice * appliedDiscount) / 100)
                 : originalPrice;
 
-            calculatedTotalAmount += (finalPrice * item.quantity);
+            calculatedTotalAmount += finalPrice * item.quantity;
+            if (finalPrice <= 0 || !Number.isSafeInteger(calculatedTotalAmount) || calculatedTotalAmount > 2147483647) {
+                return NextResponse.json({ error: "مبلغ سفارش نامعتبر است." }, { status: 400 });
+            }
 
-            validatedItems.push({
-                quantity: item.quantity,
+            validatedItems.set(variant.id, {
+                quantity,
                 priceAtSale: finalPrice,
                 originalPrice: originalPrice,
                 variant: { connect: { id: variant.id } }
             });
         }
 
-        // 🔥 سیستم هوشمند ثبت آدرس در جدول جدید Address
-        // بررسی می‌کنیم آیا کاربری با این آدرس دقیق قبلاً ثبت شده یا نه
-        const existingAddress = await db.address.findFirst({
-            where: {
-                userId: session.user.id,
-                fullAddress: address,
-                city: city
-            }
-        });
-
-        // اگر آدرس جدید بود، آن را در دیتابیسِ آدرس‌ها ذخیره کن
-        if (!existingAddress) {
-            const userAddressCount = await db.address.count({ where: { userId: session.user.id } });
-
-            await db.address.create({
-                data: {
-                    userId: session.user.id,
-                    receiver: receiver || "کاربر",
-                    phone: phone,
-                    province: province,
-                    city: city,
-                    postalCode: postalCode || "0000000000",
-                    fullAddress: address,
-                    isDefault: userAddressCount === 0 // اگر اولین آدرسش بود، پیش‌فرض می‌شود
-                }
-            });
-        }
-
         // درخواست توکن پرداخت از زرین‌پال
-        const host = process.env.NEXTAUTH_URL || "http://localhost:3000";
-        const callbackUrl = `${host}/payment/verify`;
+        try {
+            await db.$transaction(async (tx) => {
+                await tx.order.create({
+                    data: {
+                        id: orderId,
+                        userId: session.user.id,
+                        totalAmount: calculatedTotalAmount,
+                        shippingAddress,
+                        orderNumber: `MATIN-${randomUUID()}`,
+                        paymentGateway: "ZARINPAL",
+                        items: { create: [...validatedItems.values()] },
+                    },
+                });
+                // 🔥 سیستم هوشمند ثبت آدرس در جدول جدید Address
+                // بررسی می‌کنیم آیا کاربری با این آدرس دقیق قبلاً ثبت شده یا نه
+                const existingAddress = await tx.address.findFirst({
+                    where: {
+                        userId: session.user.id,
+                        fullAddress: address,
+                        city: city
+                    }
+                });
 
-        const paymentRes = await zarinpal.request({
-            amount: calculatedTotalAmount,
-            description: `سفارش از فروشگاه متین - ${items.length} قلم کالا`,
-            callbackUrl,
-            mobile: phone
-        });
+                // اگر آدرس جدید بود، آن را در دیتابیسِ آدرس‌ها ذخیره کن
+                if (!existingAddress) {
+                    const userAddressCount = await tx.address.count({ where: { userId: session.user.id } });
 
-        if (!paymentRes.success || !paymentRes.authority) {
-            return NextResponse.json({ error: "خطا در برقراری ارتباط با درگاه بانکی." }, { status: 500 });
+                    await tx.address.create({
+                        data: {
+                            userId: session.user.id,
+                            receiver,
+                            phone: phone,
+                            province: province,
+                            city: city,
+                            postalCode: postalCode || "0000000000",
+                            fullAddress: address,
+                            isDefault: userAddressCount === 0 // اگر اولین آدرسش بود، پیش‌فرض می‌شود
+                        }
+                    });
+                }
+
+            });
+        } catch (error) {
+            if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+            const existing = await db.order.findUnique({ where: { id: orderId } });
+            if (!existing) throw error;
+            return previousCheckout(existing);
         }
 
-        // ساخت سفارش در دیتابیس
-        const newOrder = await db.order.create({
-            data: {
-                userId: session.user.id,
-                totalAmount: calculatedTotalAmount,
-                status: "PENDING",
-                shippingAddress: shippingAddress,
-                orderNumber: `MATIN-${Math.floor(10000 + Math.random() * 90000)}`,
-                authority: paymentRes.authority,
-                paymentGateway: "ZARINPAL",
-                items: {
-                    create: validatedItems
-                }
-            }
+        const host = process.env.NEXTAUTH_URL || "http://localhost:3000";
+        const payment = await zarinpal.request({
+            amount: calculatedTotalAmount,
+            description: `سفارش از فروشگاه متین - ${validatedItems.size} قلم کالا`,
+            callbackUrl: new URL("/payment/verify", host).href,
+            mobile: phone,
         });
+        if (!payment.success || !payment.authority) {
+            return NextResponse.json({ error: "ارتباط با درگاه ناموفق بود. وضعیت سفارش را بررسی کنید." }, { status: 502 });
+        }
 
-        return NextResponse.json({
-            success: true,
-            paymentUrl: paymentRes.paymentUrl
-        });
-
-    } catch (error) {
-        console.error("Checkout Error:", error);
+        await db.order.update({ where: { id: orderId }, data: { authority: payment.authority } });
+        return NextResponse.json({ success: true, paymentUrl: paymentUrl(payment.authority) });
+    } catch {
+        console.error("Checkout failed");
         return NextResponse.json({ error: "خطایی در ثبت سفارش رخ داد." }, { status: 500 });
     }
 }

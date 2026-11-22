@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { expireUnpaidOrders } from "@/lib/order-expiry";
 
 export const dynamic = "force-dynamic";
 
@@ -12,35 +13,18 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 401 });
         }
 
-        // سفارشاتی که ۱۵ دقیقه از زمان ثبتشان گذشته
-        const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
-
-        const expiredOrders = await db.order.findMany({
-            where: {
-                status: "PENDING",
-                createdAt: { lt: fifteenMinutesAgo }
-            }
-        });
-
-        if (expiredOrders.length === 0) {
-            return NextResponse.json({ message: "هیچ سفارش معلق و منقضی شده‌ای یافت نشد." });
-        }
-
-        // فقط تغییر وضعیت به CANCELLED (بدون دستکاری موجودی انبار)
-        await db.order.updateMany({
-            where: {
-                id: { in: expiredOrders.map(o => o.id) }
-            },
-            data: { status: "CANCELLED" }
-        });
+        const now = new Date();
+        const expiredOrders = await expireUnpaidOrders(now);
+        await db.authRateLimit.deleteMany({ where: { expiresAt: { lte: now } } });
+        await db.otpCode.deleteMany({ where: { expiresAt: { lte: now } } });
 
         return NextResponse.json({
             success: true,
-            message: `${expiredOrders.length} سفارش لغو شد.`
+            message: `${expiredOrders.count} سفارش لغو شد.`
         });
 
-    } catch (error: any) {
-        console.error("CRON_CANCEL_ORDERS_ERROR:", error);
+    } catch {
+        console.error("Order expiry failed");
         return NextResponse.json({ error: "خطای داخلی سرور" }, { status: 500 });
     }
 }

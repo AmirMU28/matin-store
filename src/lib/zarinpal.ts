@@ -18,6 +18,10 @@ const urls = {
         : "https://www.zarinpal.com/pg/StartPay/"
 };
 
+export function paymentUrl(authority: string) {
+    return `${urls.startPay}${encodeURIComponent(authority)}`;
+}
+
 export const zarinpal = {
     // ۱. درخواست شروع پرداخت
     request: async ({ amount, description, callbackUrl, mobile }: { amount: number, description: string, callbackUrl: string, mobile?: string }) => {
@@ -27,6 +31,7 @@ export const zarinpal = {
 
             const response = await fetch(urls.request, {
                 method: 'POST',
+                signal: AbortSignal.timeout(10000),
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({
                     merchant_id: ZARINPAL_MERCHANT_ID,
@@ -39,15 +44,14 @@ export const zarinpal = {
 
             const data = await response.json();
 
-            if (data.data?.code === 100) {
+            if (response.ok && data.data?.code === 100 && typeof data.data.authority === "string" && data.data.authority) {
                 return {
                     success: true,
                     authority: data.data.authority,
-                    paymentUrl: `${urls.startPay}${data.data.authority}`
                 };
             }
             return { success: false, error: data.errors };
-        } catch (error) {
+        } catch {
             return { success: false, error: "خطای ارتباط با درگاه" };
         }
     },
@@ -59,6 +63,7 @@ export const zarinpal = {
 
             const response = await fetch(urls.verify, {
                 method: 'POST',
+                signal: AbortSignal.timeout(10000),
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({
                     merchant_id: ZARINPAL_MERCHANT_ID,
@@ -70,11 +75,11 @@ export const zarinpal = {
             const data = await response.json();
 
             // کد 100 یعنی پرداخت موفق، 101 یعنی پرداخت قبلاً تایید شده
-            if (data.data?.code === 100 || data.data?.code === 101) {
-                return { success: true, refId: data.data.ref_id };
+            if (response.ok && (data.data?.code === 100 || data.data?.code === 101) && /^\d+$/.test(String(data.data.ref_id))) {
+                return { success: true, refId: String(data.data.ref_id) };
             }
             return { success: false, error: data.errors };
-        } catch (error) {
+        } catch {
             return { success: false, error: "خطای ارتباط با درگاه در مرحله تایید" };
         }
     }

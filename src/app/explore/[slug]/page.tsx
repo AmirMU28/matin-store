@@ -1,66 +1,47 @@
-import { db } from "@/lib/db"; // اتصال به دیتابیس پستگرس تو
-import { Metadata } from "next";
-import { notFound } from "next/navigation";
-//import ProductCard from "@/components/ProductCard";  کامپوننت نمایش محصولت
+import { notFound, permanentRedirect } from "next/navigation";
+import Link from "next/link";
 import ProductCard from "@/components/storefront/ProductCard";
+import { findExplore, findLegacyExplorePath } from "@/lib/explore";
+import { breadcrumbSchema, detailPath, pageMetadata, serializeJsonLd } from "@/lib/seo";
 
-// ۱. تولید اتوماتیک تایتل و توضیحات سئو برای ربات گوگل
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-    // تبدیل اسلاگ URL به کلمات فارسی (مثلاً تبدیل خط‌تیره به فاصله)
-    // فرض کنیم URL این است: explore/روتختی-دونفره-نخی
-    const decodedSlug = decodeURIComponent(params.slug);
-    const readableTitle = decodedSlug.replace(/-/g, " ");
+type Props = { params: Promise<{ slug: string }> };
 
-    return {
-        title: `خرید ${readableTitle} | قیمت عالی و ارسال فوری`,
-        description: `جدیدترین مدل‌های ${readableTitle} با بهترین کیفیت. برای مشاهده قیمت و خرید آنلاین ${readableTitle} وارد سایت شوید.`,
-    };
+async function resolveExplore(slug: string) {
+    const result = await findExplore(slug);
+    if (result) return result;
+    const legacyPath = await findLegacyExplorePath(slug);
+    if (legacyPath) permanentRedirect(legacyPath);
+    notFound();
 }
 
-// ۲. رندر صفحه و واکشی اتوماتیک دیتا
-export default async function ExplorePage({ params }: { params: { slug: string } }) {
-    const decodedSlug = decodeURIComponent(params.slug);
-    const keywords = decodedSlug.split("-"); // کلمات را جدا می‌کنیم ["روتختی", "دونفره", "نخی"]
-
-    // جستجوی هوشمند در دیتابیس: 
-    // محصولاتی را بیاور که اسم، توضیحات یا تگ‌هایشان شامل این کلمات است
-    const products = await db.product.findMany({
-        where: {
-            AND: keywords.map((keyword) => ({
-                OR: [
-                    { name: { contains: keyword } },
-                    { description: { contains: keyword } },
-                    // اگر جدول Tags یا Category هم داری می‌توانی اینجا اضافه کنی
-                ]
-            }))
-        },
-        include: {
-            images: {
-                select: { url: true, isMain: true }
-            }
-        },
-        take: 20, // نمایش ۲۰ محصول مرتبط
+export async function generateMetadata({ params }: Props) {
+    const result = await resolveExplore((await params).slug);
+    const name = `${result.category.name} ${result.size} ${result.material}`;
+    return pageMetadata({
+        title: `خرید ${name} | متین هوم`,
+        description: `مدل‌های قابل سفارش ${name} را در فروشگاه متین هوم مقایسه کنید.`,
+        path: result.path,
+        image: result.products[0].images[0]?.url,
     });
+}
 
-    // اگر هیچ محصولی برای این ترکیب عجیب پیدا نشد، ارور ۴۰۴ بده
-    if (products.length === 0) {
-        notFound();
-    }
-
-    const pageTitle = decodedSlug.replace(/-/g, " ");
-
+export default async function ExplorePage({ params }: Props) {
+    const result = await resolveExplore((await params).slug);
+    const { category, size, material, path, products } = result;
+    const name = `${category.name} ${size} ${material}`;
+    const categoryPath = detailPath("category", category.slug);
     return (
         <main className="container mx-auto px-4 py-8">
-            {/* تگ H1 که برای سئو به شدت حیاتی است */}
-            <h1 className="text-3xl font-bold mb-2">خرید {pageTitle}</h1>
-            <p className="text-muted-foreground mb-8 text-sm">
-                نمایش {products.length} محصول مرتبط با جستجوی شما
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {products.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                ))}
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema([
+                { title: "دسته‌بندی‌ها", path: "/categories" },
+                { title: category.name, path: categoryPath },
+                { title: name, path },
+            ])) }} />
+            <Link href={categoryPath} className="mb-3 inline-block text-sm underline">{category.name}</Link>
+            <h1 className="mb-2 text-3xl font-bold">خرید {name}</h1>
+            <p className="mb-8 text-sm text-muted-foreground">مدل‌های قابل سفارش با این سایز و جنس</p>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {products.map((product) => <ProductCard key={product.id} product={product} />)}
             </div>
         </main>
     );

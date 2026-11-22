@@ -38,6 +38,14 @@ model User {
   @@index([phoneNumber]) // عالی برای لاگین سریع
 }
 
+model AuthRateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
 model OtpCode {
   id          String   @id @default(cuid())
   phoneNumber String
@@ -63,7 +71,14 @@ model Category {
   @@index([name])
 }
 
+enum ProductAvailability {
+  AVAILABLE
+  SOURCED
+  UNAVAILABLE
+}
+
 model Product {
+  availability ProductAvailability @default(AVAILABLE)
   id              String   @id @default(cuid())
   name            String
   slug            String   @unique
@@ -158,6 +173,10 @@ enum OrderStatus {
 }
 
 model Order {
+  paidAt          DateTime?
+  carrier         String?
+  trackingCode    String?
+  events         OrderEvent[]
   id              String      @id @default(cuid())
   orderNumber     String      @unique
   userId          String
@@ -177,6 +196,17 @@ model Order {
   @@index([userId]) // برای صفحه سفارشات کاربر
   // 🔥 اضافه شد: برای پنل ادمین که سفارشات را از جدید به قدیم سورت می‌کند
   @@index([createdAt])
+}
+
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus?
+  note      String?
+  createdAt DateTime    @default(now())
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
 }
 
 model OrderItem {

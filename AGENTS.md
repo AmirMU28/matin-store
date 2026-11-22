@@ -7,3 +7,15 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Matin Store codebase
+
+Start with [Architecture](docs/codebase/ARCHITECTURE.md) for sign-in, checkout, payment and metadata flows. See [Structure](docs/codebase/STRUCTURE.md) for the public route map.
+
+- [Stack and setup](docs/codebase/STACK.md)
+- [Coding conventions](docs/codebase/CONVENTIONS.md)
+- [External integrations](docs/codebase/INTEGRATIONS.md)
+- [Verification commands and manual checks](docs/codebase/TESTING.md)
+- [Security, SEO and performance review starting points](docs/codebase/CONCERNS.md)
+
+Check the current source when reviewing a change. Update the relevant guide when a route, integration, or verification command changes.

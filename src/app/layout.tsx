@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
 import "./globals.css";
+import { siteOrigin } from "@/lib/seo";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer"; // ایمپورت فوتر جدید
 import AuthProvider from "@/components/AuthProvider";
@@ -13,11 +14,9 @@ const vazirmatn = Vazirmatn({
 });
 
 export const metadata: Metadata = {
-  // این خط را اضافه کن (اگر دامنه اصلی را خریدی، آدرس آن را جایگزین کن)
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://matin1.ir"),
-  title: "کالای خواب متین",
-  description: "خرید بهترین روتختی، بالش و لوازم خواب با بالاترین کیفیت",
-  robots: { index: true, follow: true }
+  metadataBase: new URL(siteOrigin),
+  title: "متین هوم | کالای خواب متین",
+  description: "متین هوم، فروشگاه کالای خواب متین برای خرید روتختی، بالش و لوازم خواب.",
 };
 
 export default function RootLayout({
@@ -27,9 +26,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fa" dir="rtl">
-      <head>
-
-      </head>
       <body className={`${vazirmatn.variable} font-sans flex flex-col min-h-screen`}>
         {/* هدر سایت که در تمام صفحات ثابت است */}
         <AuthProvider>

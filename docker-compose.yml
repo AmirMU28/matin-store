@@ -6,7 +6,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-matin_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-MatinStoreDB28311382}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-matin_store}
     ports:
       # هشدار امنیتی: در حالت ایده‌آل برای جلوگیری از هک، باید به 127.0.0.1 محدود شود
@@ -32,7 +32,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-matin_admin}:${POSTGRES_PASSWORD:-MatinStoreDB28311382}@db:5432/${POSTGRES_DB:-matin_store}?schema=public
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-matin_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-matin_store}?schema=public
       - NEXTAUTH_URL=${NEXTAUTH_URL}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - ZARINPAL_MERCHANT_ID=${ZARINPAL_MERCHANT_ID}
@@ -40,6 +40,7 @@ services:
       - SMS_IR_TEMPLATE_ID=${SMS_IR_TEMPLATE_ID}
       - SMS_IR_PARAM_NAME=${SMS_IR_PARAM_NAME}
       - CRON_SECRET=${CRON_SECRET}
+      - RATE_LIMIT_INGRESS_SECRET=${RATE_LIMIT_INGRESS_SECRET:-}
     depends_on:
       db:
         condition: service_healthy # 🔥 تغییر سوم: صبر کردن تا بالا آمدن کامل دیتابیس

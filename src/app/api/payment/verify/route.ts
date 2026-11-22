@@ -1,77 +1,69 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { zarinpal } from "@/lib/zarinpal";
 
+const requestSchema = z.object({
+    authority: z.string().trim().min(1).max(128),
+    status: z.string().max(32),
+});
+
 export async function POST(req: Request) {
     try {
-        const { authority, status } = await req.json();
-
-        if (!authority) {
+        const parsed = requestSchema.safeParse(await req.json().catch(() => null));
+        if (!parsed.success) {
             return NextResponse.json({ error: "اطلاعات پرداخت ناقص است." }, { status: 400 });
         }
 
-        // ۱. پیدا کردن سفارش در دیتابیس با استفاده از Authority
+        const { authority, status } = parsed.data;
         const order = await db.order.findUnique({
             where: { authority },
-            include: { items: true } // آیتم‌ها را می‌گیریم تا موجودی را کم کنیم
+            include: { items: true },
         });
-
-        if (!order) {
+        if (!order || order.paymentGateway !== "ZARINPAL") {
             return NextResponse.json({ error: "سفارشی با این شناسه یافت نشد." }, { status: 404 });
         }
-
-        // اگر از قبل تایید شده بود
-        if (order.status === "PAID") {
-            return NextResponse.json({ success: true, refId: order.refId, message: "این پرداخت قبلاً تایید شده است." });
+        if (order.refId) {
+            return NextResponse.json({ success: true, refId: order.refId, orderNumber: order.orderNumber });
         }
-
-        // ۲. کاربر از پرداخت انصراف داده است
         if (status !== "OK") {
-            await db.order.update({
-                where: { id: order.id },
-                data: { status: "CANCELLED" }
-            });
-            return NextResponse.json({ error: "پرداخت توسط کاربر لغو شد." }, { status: 400 });
+            return NextResponse.json({ error: "درگاه پرداخت موفقی گزارش نکرد." }, { status: 400 });
         }
 
-        // ۳. درخواست تایید (Verify) از زرین‌پال
-        const verifyRes = await zarinpal.verify({
-            amount: order.totalAmount,
-            authority: order.authority!
-        });
-
-        if (!verifyRes.success) {
+        const payment = await zarinpal.verify({ amount: order.totalAmount, authority });
+        if (!payment.success || !payment.refId) {
             return NextResponse.json({ error: "پرداخت مورد تایید بانک قرار نگرفت." }, { status: 400 });
         }
 
-        // ۴. پرداخت موفق! آپدیت سفارش و کسر موجودی انبار
-        await db.$transaction(async (tx) => {
-            // الف: تغییر وضعیت سفارش به پرداخت شده
-            await tx.order.update({
-                where: { id: order.id },
-                data: {
-                    status: "PAID",
-                    refId: String(verifyRes.refId)
-                }
+        const refId = payment.refId;
+        const recordedRef = await db.$transaction(async (tx) => {
+            // The receipt is the payment marker, including after fulfillment status changes.
+            const claimed = await tx.order.updateMany({
+                where: { id: order.id, refId: null },
+                data: { refId, paidAt: new Date() },
             });
+            if (!claimed.count) {
+                const recorded = await tx.order.findUniqueOrThrow({ where: { id: order.id } });
+                return recorded.refId;
+            }
 
-            // ب: کم کردن موجودی هر محصول از انبار
+            // A late confirmed payment can recover a locally expired order.
+            await tx.order.updateMany({
+                where: { id: order.id, status: { in: ["PENDING", "CANCELLED"] } },
+                data: { status: "PAID" },
+            });
             for (const item of order.items) {
                 await tx.variant.update({
                     where: { id: item.variantId },
-                    data: { stockCount: { decrement: item.quantity } }
+                    data: { stockCount: { decrement: item.quantity } },
                 });
             }
+            return refId;
         });
 
-        return NextResponse.json({
-            success: true,
-            refId: verifyRes.refId,
-            orderNumber: order.orderNumber
-        });
-
-    } catch (error) {
-        console.error("Verify Payment Error:", error);
+        return NextResponse.json({ success: true, refId: recordedRef, orderNumber: order.orderNumber });
+    } catch {
+        console.error("Payment verification failed");
         return NextResponse.json({ error: "خطای سرور در تایید پرداخت." }, { status: 500 });
     }
 }

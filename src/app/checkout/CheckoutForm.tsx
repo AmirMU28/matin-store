@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/store/useCartStore";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ interface CheckoutFormProps {
 
 export default function CheckoutForm({ user, addresses }: CheckoutFormProps) {
     const router = useRouter();
+    const checkoutAttempt = useRef<{ payload: string; id: string } | null>(null);
     const [isMounted, setIsMounted] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState("");
@@ -76,17 +77,19 @@ export default function CheckoutForm({ user, addresses }: CheckoutFormProps) {
         setIsLoading(true);
 
         try {
-            const fullShippingAddress = `استان ${province}، شهر ${city}، ${address} - کد پستی: ${postalCode} - گیرنده: ${name}`;
+            const checkout = {
+                items: items.map(({ id, quantity }) => ({ id, quantity })),
+                receiver: name, phone: phoneNumber, province, city, address, postalCode,
+            };
+            const payload = JSON.stringify(checkout);
+            if (checkoutAttempt.current?.payload !== payload) {
+                checkoutAttempt.current = { payload, id: crypto.randomUUID() };
+            }
 
             const res = await fetch("/api/checkout", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    items,
-                    shippingAddress: fullShippingAddress,
-                    // ارسال اطلاعات جداگانه برای ذخیره در جدول Address (در صورت جدید بودن)
-                    receiver: name, phone: phoneNumber, province, city, address, postalCode
-                }),
+                body: JSON.stringify({ ...checkout, requestId: checkoutAttempt.current.id }),
             });
 
             const data = await res.json();

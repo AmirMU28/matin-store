@@ -1,20 +1,9 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
-    // آدرس اصلی سایت را می‌گیریم
-    const baseUrl = process.env.NEXTAUTH_URL || "https://matinhomee.ir";
-
     return {
-        rules: {
-            userAgent: "*", // این قوانین برای تمام ربات‌ها (گوگل، بینگ و...) اعمال می‌شود
-            allow: "/", // اجازه دسترسی به کل صفحات عمومی داده می‌شود
-            disallow: [
-                "/admin/", // ⛔️ ربات‌ها حق ورود به پنل ادمین را ندارند
-                "/api/",   // ⛔️ مسیرهای بک‌اند نباید در گوگل ثبت شوند
-                "/cart/",  // ⛔️ سبد خرید هر کاربر شخصیه و به درد گوگل نمی‌خوره
-                "/checkout/" // ⛔️ صفحه پرداخت هم ممنوع است
-            ],
-        },
-        sitemap: `${baseUrl}/sitemap.xml`, // آدرس نقشه سایتی که قبلاً ساختیم را اینجا به گوگل می‌دهیم
+        rules: { userAgent: "*", allow: ["/", "/api/categories$"], disallow: ["/api/"] },
+        sitemap: siteUrl("/sitemap.xml"),
     };
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 
 // گرفتن اطلاعات یک آدرس برای نمایش در فرم ویرایش
 export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {

@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
+import { defaultProductVariant, discountedPrice } from "@/lib/product-pricing";
+import { imageUrl } from "@/lib/seo";
 import AddToCartButton from "../AddToCartButton";
+import { saleQuantityLimit } from "@/lib/sale-quantity";
 
 export default function VariantSelector({ product }: { product: any }) {
+    const variants = useMemo(() => product.variants?.filter((variant: { isActive?: boolean }) => variant.isActive !== false) ?? [], [product.variants]);
     const availableAttributes = useMemo(() => {
         const attrs: Record<string, string[]> = {};
-        product.variants?.forEach((variant: any) => {
+        variants?.forEach((variant: any) => {
             variant.options.forEach((vo: any) => {
                 const attrName = vo.option.attribute.name;
                 const attrValue = vo.option.value;
@@ -15,10 +19,13 @@ export default function VariantSelector({ product }: { product: any }) {
             });
         });
         return attrs;
-    }, [product.variants]);
+    }, [variants]);
 
     const attrKeys = Object.keys(availableAttributes);
-    const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+    const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
+        const initial = defaultProductVariant<{ stockCount: number; options: { option: { attribute: { name: string }; value: string } }[] }>(variants);
+        return Object.fromEntries(initial?.options.map(({ option }) => [option.attribute.name, option.value]) ?? []);
+    });
 
     const handleOptionChange = (attrName: string, value: string) => {
         let newSelections = { ...selectedOptions };
@@ -31,7 +38,7 @@ export default function VariantSelector({ product }: { product: any }) {
 
         for (let i = changedIndex + 1; i < attrKeys.length; i++) {
             const currentAttr = attrKeys[i];
-            const validVariants = product.variants.filter((v: any) => {
+            const validVariants = variants.filter((v: any) => {
                 return Object.entries(newSelections).every(([k, val]) => {
                     return v.options.some((o: any) => o.option.attribute.name === k && o.option.value === val);
                 });
@@ -58,7 +65,7 @@ export default function VariantSelector({ product }: { product: any }) {
             return attrKeys.indexOf(k) < targetIndex;
         });
 
-        const validVariants = product.variants.filter((v: any) => {
+        const validVariants = variants.filter((v: any) => {
             return higherPrioritySelections.every(([k, val]) => {
                 return v.options.some((o: any) => o.option.attribute.name === k && o.option.value === val);
             });
@@ -71,14 +78,14 @@ export default function VariantSelector({ product }: { product: any }) {
         )) as string[];
     };
 
-    const matchedVariant = product.variants?.find((variant: any) => {
+    const matchedVariant = variants?.find((variant: any) => {
         if (variant.options.length !== Object.keys(selectedOptions).length) return false;
         return Object.entries(selectedOptions).every(([attrName, selectedVal]) => {
             return variant.options.some((vo: any) => vo.option.attribute.name === attrName && vo.option.value === selectedVal);
         });
     });
 
-    const hasVariants = product.variants && product.variants.length > 0;
+    const hasVariants = variants && variants.length > 0;
     const isAllSelected = hasVariants ? matchedVariant !== undefined : true;
 
     const originalPrice = matchedVariant ? matchedVariant.price : product.basePrice;
@@ -86,30 +93,20 @@ export default function VariantSelector({ product }: { product: any }) {
     const productDiscount = product.discountPercent || 0;
 
     const appliedDiscount = variantDiscount > 0 ? variantDiscount : productDiscount;
-    const finalPrice = appliedDiscount > 0
-        ? originalPrice - Math.floor((originalPrice * appliedDiscount) / 100)
-        : originalPrice;
+    const finalPrice = discountedPrice(originalPrice, variantDiscount, productDiscount);
 
     const savedAmount = originalPrice - finalPrice;
-    const stock = matchedVariant ? matchedVariant.stockCount : product.stock;
-    const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
+    const stock = saleQuantityLimit(product.availability, matchedVariant ? matchedVariant.stockCount : product.stock);
+    const mainImage = imageUrl(product.images?.[0]?.url);
     const targetId = hasVariants && matchedVariant ? matchedVariant.id : product.id;
 
-    useEffect(() => {
-        if (product.variants && product.variants.length > 0 && Object.keys(selectedOptions).length === 0) {
-            const firstAvailable = product.variants.find((v: any) => v.stockCount > 0) || product.variants[0];
-            if (firstAvailable) {
-                const initialSelections: Record<string, string> = {};
-                firstAvailable.options.forEach((vo: any) => {
-                    initialSelections[vo.option.attribute.name] = vo.option.value;
-                });
-                setSelectedOptions(initialSelections);
-            }
-        }
-    }, [product.variants]);
+    if (product.availability === "UNAVAILABLE" || (product.variants?.length && !variants.length)) {
+        return <p className="rounded-xl border border-border bg-muted p-4 text-sm font-bold">موقتاً غیرقابل سفارش</p>;
+    }
 
     return (
         <div className="space-y-6">
+            {product.availability === "SOURCED" && <p className="text-sm font-semibold">قابل تهیه از بازار</p>}
             <div className="space-y-5 bg-background p-5 rounded-2xl border border-border/50 shadow-sm">
                 {attrKeys.length > 0 ? (
                     attrKeys.map((attrName, index) => {
@@ -174,7 +171,7 @@ export default function VariantSelector({ product }: { product: any }) {
 
                 {isAllSelected ? (
                     stock > 0 ? (
-                        <span className="text-xs font-bold text-green-600 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">موجود</span>
+                        <span className="text-xs font-bold text-green-600 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">{product.availability === "SOURCED" ? "قابل تهیه" : "موجود"}</span>
                     ) : (
                         <span className="text-xs font-bold text-red-600 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">ناموجود</span>
                     )

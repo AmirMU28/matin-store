@@ -1,68 +1,58 @@
+import { notFound, permanentRedirect } from "next/navigation";
+import { catalogPage, catalogPageSize, listingPath, type CatalogQuery } from "@/lib/catalog-pagination";
+import { catalogCard } from "@/lib/catalog-card";
+import { pageMetadata } from "@/lib/seo";
+import CatalogPagination from "@/components/storefront/CatalogPagination";
 import { db } from "@/lib/db";
 import Link from "next/link";
-import { PackageX, SearchX, ChevronRight, ChevronLeft } from "lucide-react";
+import { PackageX, SearchX } from "lucide-react";
 import ProductCard from "@/components/storefront/ProductCard"; // 🔥 کامپوننت فوق‌العاده‌مان اضافه شد
 
-type Props = { searchParams: Promise<{ search?: string; page?: string }> };
+type Props = { searchParams: Promise<CatalogQuery> };
+
+function searchTerm(query: CatalogQuery) {
+    return typeof query.search === "string" ? query.search.trim().slice(0, 100) : "";
+}
+
+export async function generateMetadata({ searchParams }: Props) {
+    const query = await searchParams;
+    const q = searchTerm(query);
+    const page = catalogPage(query.page);
+    return pageMetadata({
+        title: q ? `جست‌وجوی «${q}» | متین هوم` : `محصولات کالای خواب${page > 1 ? `، صفحه ${page.toLocaleString("fa-IR")}` : ""} | متین هوم`,
+        description: "انواع روتختی، بالش، پتو و دیگر محصولات کالای خواب را در متین هوم ببینید و مقایسه کنید.",
+        path: listingPath("/products", page, q),
+        index: !q,
+    });
+}
 
 export default async function ProductsPage({ searchParams }: Props) {
-    const resolvedSearchParams = await searchParams;
-
-    // ۱. استخراج پارامترهای سرچ و صفحه
-    const rawSearchQuery = resolvedSearchParams?.search || "";
-    const searchQuery = decodeURIComponent(rawSearchQuery).trim();
-    const currentPage = Math.max(1, parseInt(resolvedSearchParams?.page || "1", 10));
-
-    // ۲. تنظیمات صفحه‌بندی (هر صفحه ۱۵ محصول تا توی گرید ۵تایی دسکتاپ کامل پر بشه)
-    const LIMIT = 15;
-    const skip = (currentPage - 1) * LIMIT;
-
-    let products = [];
-    let totalCount = 0;
-
-    // 🔥 این آبجکت رو ساختم تا کدِ دیتابیس تکراری نشه و اطلاعات variants برای پاپ‌آپ لود بشه
-    const productInclude = {
-        images: true,
-        variants: {
-            include: {
-                options: { include: { option: { include: { attribute: true } } } }
-            }
-        }
-    };
-
-    if (searchQuery) {
-        const normalizedQuery = searchQuery.replace(/ي/g, "ی").replace(/ك/g, "ک");
-        const noSpaceQuery = normalizedQuery.replace(/\s+/g, "");
-
-        const whereClause = {
-            OR: [
-                { name: { contains: normalizedQuery, mode: 'insensitive' as const } },
-                { name: { contains: noSpaceQuery, mode: 'insensitive' as const } },
-                { description: { contains: normalizedQuery, mode: 'insensitive' as const } }
-            ],
-            isArchived: false // 🔥 امنیت: محصولات بایگانی شده در سرچ نیان
-        };
-
-        totalCount = await db.product.count({ where: whereClause });
-        products = await db.product.findMany({
-            where: whereClause,
-            include: productInclude, // 🔥 تزریق دیتای سبد خرید
-            orderBy: { createdAt: "desc" },
-            take: LIMIT,
-            skip: skip
-        });
-    } else {
-        totalCount = await db.product.count({ where: { isArchived: false } });
-        products = await db.product.findMany({
-            where: { isArchived: false },
-            include: productInclude, // 🔥 تزریق دیتای سبد خرید
-            orderBy: { createdAt: "desc" },
-            take: LIMIT,
-            skip: skip
-        });
+    const query = await searchParams;
+    const searchQuery = searchTerm(query);
+    const currentPage = catalogPage(query.page);
+    if (query.page !== undefined && (currentPage === 1 || query.page !== String(currentPage))) {
+        permanentRedirect(listingPath("/products", currentPage, searchQuery));
     }
 
-    const totalPages = Math.ceil(totalCount / LIMIT);
+    const normalizedQuery = searchQuery.replace(/ي/g, "ی").replace(/ك/g, "ک");
+    const noSpaceQuery = normalizedQuery.replace(/\s+/g, "");
+    const where = {
+        isArchived: false,
+        OR: searchQuery ? [
+            { name: { contains: normalizedQuery, mode: "insensitive" as const } },
+            { name: { contains: noSpaceQuery, mode: "insensitive" as const } },
+            { description: { contains: normalizedQuery, mode: "insensitive" as const } },
+        ] : undefined,
+    };
+    const [totalCount, products] = await Promise.all([
+        db.product.count({ where }),
+        db.product.findMany({
+            where, select: catalogCard, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: catalogPageSize, skip: (currentPage - 1) * catalogPageSize,
+        }),
+    ]);
+    const totalPages = Math.ceil(totalCount / catalogPageSize);
+    if (currentPage > 1 && currentPage > totalPages) notFound();
 
     return (
         <main className="container mx-auto px-4 py-6 md:py-12 max-w-[1400px]">
@@ -102,64 +92,13 @@ export default async function ProductsPage({ searchParams }: Props) {
             ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
                     {/* 🔥 جادوی تمیزی کد: فقط کامپوننت ProductCard را صدا زدیم */}
-                    {products.map((product: any) => (
+                    {products.map((product) => (
                         <ProductCard key={product.id} product={product} />
                     ))}
                 </div>
             )}
 
-            {/* صفحه‌بندی (Pagination) */}
-            {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-12 border-t border-border/50 pt-8">
-                    {/* دکمه صفحه قبل */}
-                    {currentPage > 1 ? (
-                        <Link
-                            href={`/products?${searchQuery ? `search=${searchQuery}&` : ""}page=${currentPage - 1}`}
-                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/50 bg-card hover:bg-primary/10 hover:border-primary/30 text-foreground transition-transform shadow-sm hover:shadow"
-                        >
-                            <ChevronRight className="w-5 h-5" />
-                        </Link>
-                    ) : (
-                        <div className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/30 bg-secondary/5 text-foreground/30 cursor-not-allowed">
-                            <ChevronRight className="w-5 h-5" />
-                        </div>
-                    )}
-
-                    {/* شماره صفحات */}
-                    <div className="flex items-center gap-1 mx-2 md:mx-4">
-                        {Array.from({ length: totalPages }).map((_, i) => {
-                            const page = i + 1;
-                            const isActive = page === currentPage;
-                            return (
-                                <Link
-                                    key={page}
-                                    href={`/products?${searchQuery ? `search=${searchQuery}&` : ""}page=${page}`}
-                                    className={`w-10 h-10 flex items-center justify-center rounded-xl text-sm font-bold transition-transform ${isActive
-                                        ? "bg-primary text-white shadow-md shadow-primary/30 scale-110"
-                                        : "bg-card border border-border/50 hover:border-primary/50 text-foreground/70 hover:bg-secondary/5"
-                                        }`}
-                                >
-                                    {page}
-                                </Link>
-                            );
-                        })}
-                    </div>
-
-                    {/* دکمه صفحه بعد */}
-                    {currentPage < totalPages ? (
-                        <Link
-                            href={`/products?${searchQuery ? `search=${searchQuery}&` : ""}page=${currentPage + 1}`}
-                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/50 bg-card hover:bg-primary/10 hover:border-primary/30 text-foreground transition-transform shadow-sm hover:shadow"
-                        >
-                            <ChevronLeft className="w-5 h-5" />
-                        </Link>
-                    ) : (
-                        <div className="w-10 h-10 flex items-center justify-center rounded-xl border border-border/30 bg-secondary/5 text-foreground/30 cursor-not-allowed">
-                            <ChevronLeft className="w-5 h-5" />
-                        </div>
-                    )}
-                </div>
-            )}
+            <CatalogPagination path="/products" page={currentPage} pages={totalPages} search={searchQuery} />
         </main>
     );
 }

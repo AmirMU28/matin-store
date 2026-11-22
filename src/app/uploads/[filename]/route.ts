@@ -1,40 +1,38 @@
 import { NextResponse } from "next/server";
-import { readFile } from "fs/promises";
-import path from "path";
-import fs from "fs";
+import { readFile, realpath, stat } from "node:fs/promises";
+import path from "node:path";
 
-export async function GET(req: Request, { params }: { params: Promise<{ filename: string }> }) {
+const imageTypes: Readonly<Record<string, string>> = {
+    ".jpeg": "image/jpeg",
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+};
+
+export async function GET(_req: Request, { params }: { params: Promise<{ filename: string }> }) {
+    const { filename } = await params;
+    const type = imageTypes[path.extname(filename).toLowerCase()];
+    if (!type || /[\/\\:\x00-\x1f\x7f]/.test(filename)) {
+        return new NextResponse("Image not found", { status: 404 });
+    }
+
     try {
-        const resolvedParams = await params;
-        const filename = resolvedParams.filename;
-
-        // پیدا کردن مسیر دقیق عکس روی هارد داکر
-        const filePath = path.join(process.cwd(), "public", "uploads", filename);
-
-        // اگر عکس وجود نداشت
-        if (!fs.existsSync(filePath)) {
+        const directory = await realpath(path.join(process.cwd(), "public", "uploads"));
+        const file = await realpath(path.join(directory, filename));
+        if (path.dirname(file) !== directory || !(await stat(file)).isFile()) {
             return new NextResponse("Image not found", { status: 404 });
         }
 
-        // خواندن عکس به صورت بایت
-        const buffer = await readFile(filePath);
-
-        // تشخیص فرمت برای مرورگر
-        const ext = path.extname(filename).toLowerCase();
-        let mimeType = "image/jpeg";
-        if (ext === ".png") mimeType = "image/png";
-        else if (ext === ".webp") mimeType = "image/webp";
-        else if (ext === ".gif") mimeType = "image/gif";
-        else if (ext === ".svg") mimeType = "image/svg+xml";
-
-        // تحویل مستقیم عکس به مرورگر و کامپوننت Image
-        return new NextResponse(buffer, {
+        return new NextResponse(new Uint8Array(await readFile(file)), {
             headers: {
-                "Content-Type": mimeType,
+                "Content-Type": type,
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'none'; sandbox",
                 "Cache-Control": "public, max-age=31536000, immutable",
             },
         });
-    } catch (error) {
-        return new NextResponse("Internal Server Error", { status: 500 });
+    } catch {
+        return new NextResponse("Image not found", { status: 404 });
     }
 }

@@ -12,7 +12,6 @@ const slides = [
         title: "کـالای خـواب متـیـن",
         subtitle: "مجموعه‌ای از بهترین روتختی‌ها، طراحی شده برای راحتی و آرامش شما در زیباترین شب‌ها.",
         buttonText: "مشاهده کالکشن",
-        link: "/products"
     },
     {
         id: 2,
@@ -20,7 +19,6 @@ const slides = [
         title: "لطافتِ بی‌نهایت",
         subtitle: "حوله‌های تن‌پوش با الیاف ۱۰۰٪ طبیعی، برای لمسِ حسِ تازگی بعد از هر حمام.",
         buttonText: "خرید حوله تن‌پوش",
-        link: "/category/حوله-تن-پوش"
     },
     {
         id: 3,
@@ -28,7 +26,6 @@ const slides = [
         title: "خوابی عمیق و طبی",
         subtitle: "بالش‌های ارگونومیک متین، محافظ مهره‌های گردن شما برای بیدار شدنِ بدون درد.",
         buttonText: "کالکشن بالش",
-        link: "/category/بالش"
     },
     {
         id: 4,
@@ -36,11 +33,10 @@ const slides = [
         title: "آغوشِ گرمِ زمستان",
         subtitle: "پتوهای دولایه و سبک، ترکیبی از گرمای بی‌نظیر و طراحی مینیمال برای اتاق شما.",
         buttonText: "مشاهده پتوها",
-        link: "/category/پتو"
     }
 ];
 
-export default function Hero() {
+export default function Hero({ categoryLinks }: { categoryLinks: string[] }) {
     const [current, setCurrent] = useState(0);
 
     const nextSlide = () => {
@@ -61,7 +57,7 @@ export default function Hero() {
     return (
         <section className="relative w-full h-[65vh] md:h-[85vh] min-h-[450px] bg-background overflow-hidden group">
 
-            {slides.map((slide, index) => (
+            {slides.map((slide, index) => index === current && (
                 <div
                     key={slide.id}
                     className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === current ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
@@ -71,24 +67,24 @@ export default function Hero() {
                         src={slide.image}
                         alt={slide.title}
                         fill
-                        priority={index === 0}
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        preload={index === 0}
+                        sizes="100vw"
                         className="object-cover object-center saturate-[0.85] contrast-[1.1] brightness-[0.9]"
                     />
                     <div className="absolute inset-0 bg-black/30"></div>
 
                     <div className="absolute inset-0 flex flex-col items-center px-4 z-20 pb-12 md:pb-16">
                         {/* 🔥 ترفند طلایی: اضافه کردن px-10 در موبایل برای جلوگیری از رفتن متن زیر دکمه‌ها */}
-                        <div className="flex-1 flex flex-col items-center justify-center text-center mt-10 md:mt-20 px-10 md:px-0 translate-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                            <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-white tracking-widest drop-shadow-lg mb-6">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center mt-10 md:mt-20 px-10 md:px-0 ">
+                            <h2 className="text-4xl md:text-6xl lg:text-7xl font-black text-white tracking-widest drop-shadow-lg mb-6">
                                 {slide.title}
-                            </h1>
+                            </h2>
                             <p className="text-sm md:text-lg text-white/90 max-w-xl font-medium tracking-wide drop-shadow-md leading-relaxed">
                                 {slide.subtitle}
                             </p>
                         </div>
                         <Link
-                            href={slide.link}
+                            href={index === 0 ? "/products" : categoryLinks[index - 1] ?? "/categories"}
                             className="border border-white text-white hover:bg-white hover:text-black transition-transform duration-500 px-8 py-3 text-sm font-bold tracking-widest backdrop-blur-sm shadow-[0_0_15px_rgba(0,0,0,0.1)]"
                         >
                             {slide.buttonText}

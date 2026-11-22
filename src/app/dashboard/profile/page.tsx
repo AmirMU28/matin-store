@@ -1,5 +1,5 @@
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route"; // ⚠️ نکته: این مسیر را با توجه به جایگاه فایل authOptions خودت چک کن
+import { authOptions } from "@/lib/auth"; // ⚠️ نکته: این مسیر را با توجه به جایگاه فایل authOptions خودت چک کن
 import { redirect } from "next/navigation";
 // چون فایل ProfileForm یک پوشه عقب‌تر (در داشبورد) است، با ../ ایمپورتش می‌کنیم
 import ProfileForm from "../ProfileForm";

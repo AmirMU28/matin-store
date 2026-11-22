@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { detailPath } from "@/lib/seo";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, ShoppingBag, User, Menu, ChevronDown, Home, Box, Info, LayoutDashboard, BookOpen, Heart } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useCartStore } from "@/store/useCartStore";
-// 🔥 ایمپورت useSession کلاً پاک شد!
+import { useWishlist } from "@/components/storefront/WishlistProvider";
 
 interface Category {
     id: string;
@@ -21,10 +22,11 @@ export default function Header() {
     const [searchQuery, setSearchQuery] = useState("");
     const [categories, setCategories] = useState<Category[]>([]);
 
-    const [wishlistCount, setWishlistCount] = useState(0);
+    const wishlistCount = useWishlist().ids.size;
 
     const pathname = usePathname();
     const router = useRouter();
+    const hidden = /^\/(login|register|checkout|admin)(\/|$)/.test(pathname);
 
     // 🔥 روش 100% قطعی برای آپدیت لحظه‌ای عدد سبد خرید
     const items = useCartStore((state) => state.items);
@@ -32,6 +34,7 @@ export default function Header() {
 
     useEffect(() => {
         setIsMounted(true);
+        if (hidden) return;
         const fetchCategories = async () => {
             try {
                 const res = await fetch("/api/categories");
@@ -44,29 +47,9 @@ export default function Header() {
             }
         };
         fetchCategories();
-    }, []);
+    }, [hidden]);
 
-    // 🚀 واکشی زنده تعداد ویش‌لیست (بدون نیاز به useSession کلاینت)
-    useEffect(() => {
-        const fetchWishlistCount = async () => {
-            try {
-                const res = await fetch("/api/wishlist/count");
-                if (res.ok) {
-                    const data = await res.json();
-                    setWishlistCount(data.count || 0);
-                }
-            } catch (error) {
-                console.error("Failed to fetch wishlist count", error);
-            }
-        };
-
-        fetchWishlistCount(); // اجرای اولیه
-        window.addEventListener("update-wishlist-count", fetchWishlistCount); // گوش دادن به سیگنال دکمه قلب
-
-        return () => window.removeEventListener("update-wishlist-count", fetchWishlistCount);
-    }, []);
-
-    if (pathname.startsWith("/login") || pathname.startsWith("/register") || pathname.startsWith("/checkout") || pathname.startsWith("/admin")) {
+    if (hidden) {
         return null;
     }
 
@@ -106,7 +89,7 @@ export default function Header() {
         return categories.map((cat) => (
             <Link
                 key={cat.id}
-                href={`/category/${cat.slug}`}
+                href={detailPath("category", cat.slug)} prefetch={false}
                 className="px-4 py-3 text-sm font-medium hover:bg-secondary/10 hover:text-primary transition-colors border-b border-border/30 last:border-0"
             >
                 {cat.name}
@@ -155,7 +138,7 @@ export default function Header() {
                                                 <div className={`pl-8 flex-col gap-3 border-l-2 border-border/50 ml-2 overflow-hidden transition-transform duration-300 ${isMobileCategoriesOpen ? "flex max-h-screen opacity-100 mt-2" : "max-h-0 opacity-0"}`}>
                                                     <Link href="/categories" className="text-sm font-bold text-primary mb-2 block">نمایش همه دسته‌بندی‌ها</Link>
                                                     {categories.map((cat) => (
-                                                        <Link key={cat.id} href={`/category/${cat.slug}`} className="text-sm text-foreground/70 hover:text-primary block">
+                                                        <Link key={cat.id} href={detailPath("category", cat.slug)} prefetch={false} className="text-sm text-foreground/70 hover:text-primary block">
                                                             {cat.name}
                                                         </Link>
                                                     ))}

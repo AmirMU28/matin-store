@@ -1,16 +1,15 @@
+import AdminActionForm from "@/components/admin/AdminActionForm";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Package, DollarSign, Layers, FileText, ArrowRight, Image as ImageIcon, Trash2, Upload, Percent } from "lucide-react";
+import { Package, DollarSign, Layers, FileText, ArrowRight, Image as ImageIcon, Percent } from "lucide-react";
 import Link from "next/link";
 import RichTextEditor from "@/components/admin/RichTextEditor";
-import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
+import { authOptions } from "@/lib/auth";
+import { saveUploadedImage } from "@/lib/upload-image";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -19,11 +18,12 @@ export default async function EditProductPage({ params }: Props) {
     const productId = resolvedParams.id;
 
     const product = await db.product.findUnique({
-        where: { id: productId, isArchived: false, },
+        where: { id: productId },
         include: { images: true }
     });
 
     if (!product) redirect("/admin/products");
+    const productSlug = product.slug;
 
     const categories = await db.category.findMany({ orderBy: { name: "asc" } });
 
@@ -56,6 +56,8 @@ export default async function EditProductPage({ params }: Props) {
             }
         });
         revalidatePath(`/admin/products/${productId}/edit`);
+        revalidatePath(`/products/${productSlug}`);
+        return { text: "مشخصات محصول ذخیره شد." };
     }
 
     // اکشن حذف عکس
@@ -67,8 +69,10 @@ export default async function EditProductPage({ params }: Props) {
             throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
         }
         const imageId = formData.get("imageId") as string;
-        await db.productImage.delete({ where: { id: imageId } });
+        await db.productImage.delete({ where: { id: imageId, productId } });
         revalidatePath(`/admin/products/${productId}/edit`);
+        revalidatePath(`/products/${productSlug}`);
+        return { text: "تصویر حذف شد." };
     }
 
     // اکشن افزودن عکس جدید
@@ -83,24 +87,8 @@ export default async function EditProductPage({ params }: Props) {
 
         const imageFile = formData.get("image") as File;
         if (imageFile && imageFile.size > 0) {
+            const safeUrl = await saveUploadedImage(imageFile);
 
-            // ۲. تبدیل فایل به بایت برای ذخیره مستقیم
-            const bytes = await imageFile.arrayBuffer();
-            const buffer = Buffer.from(bytes);
-
-            // ۳. ساخت اسم یکتا و مسیر
-            const safeFilename = imageFile.name.replace(/\s+/g, '-');
-            const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
-            const finalFilename = `${uniqueSuffix}-${safeFilename}`;
-
-            const uploadDir = path.join(process.cwd(), "public/uploads");
-            await mkdir(uploadDir, { recursive: true });
-
-            // ۴. ذخیره مستقیم روی هاردِ سرور (بدون نیاز به fetch)
-            await writeFile(path.join(uploadDir, finalFilename), buffer);
-            const safeUrl = `/uploads/${finalFilename}`;
-
-            // ۵. ثبت در دیتابیس
             await db.productImage.create({
                 data: {
                     url: safeUrl,
@@ -111,7 +99,10 @@ export default async function EditProductPage({ params }: Props) {
 
             // ۶. رفرش کردن صفحه برای نمایش عکس جدید
             revalidatePath(`/admin/products/${productId}/edit`);
+            revalidatePath(`/products/${productSlug}`);
+            return { text: "تصویر اضافه شد." };
         }
+        return { text: "ابتدا یک تصویر انتخاب کنید.", error: true };
     }
 
 
@@ -128,7 +119,7 @@ export default async function EditProductPage({ params }: Props) {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* ستون راست: ویرایش مشخصات */}
-                <form action={updateProduct} className="lg:col-span-2 bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
+                <AdminActionForm action={updateProduct} label="ذخیره مشخصات" fieldsClassName="grid gap-5" className="lg:col-span-2 bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
                     <h2 className="font-black text-lg border-b pb-2">اطلاعات پایه</h2>
                     <Input name="name" defaultValue={product.name} required className="h-12" placeholder="نام محصول" />
 
@@ -170,11 +161,9 @@ export default async function EditProductPage({ params }: Props) {
                                 مدیریت واریانت‌ها
                             </Button>
                         </Link>
-                        <Button type="submit" className="w-full sm:w-auto h-12 px-8 rounded-2xl font-bold shadow-lg shadow-primary/20">
-                            ذخیره مشخصات
-                        </Button>
+
                     </div>
-                </form>
+                </AdminActionForm>
 
                 {/* ستون چپ: گالری تصاویر */}
                 <div className="space-y-6">
@@ -188,22 +177,18 @@ export default async function EditProductPage({ params }: Props) {
                             {product.images.map((img) => (
                                 <div key={img.id} className="relative group rounded-xl overflow-hidden border border-border/50 aspect-square bg-secondary/10">
                                     <img src={img.url} alt="product" className="w-full h-full object-cover" />
-                                    <form action={deleteImage} className="absolute inset-0 bg-black/30 sm:bg-black/50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <AdminActionForm action={deleteImage} label="حذف تصویر" danger announceSuccess confirmation={`این تصویر از «${product.name}» حذف شود؟`} className="absolute inset-x-1 bottom-1 flex justify-center">
                                         <input type="hidden" name="imageId" value={img.id} />
-                                        <button type="submit" className="bg-destructive text-white p-2.5 rounded-full hover:scale-110 transition-transform shadow-lg">
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </form>
+
+                                    </AdminActionForm>
                                 </div>
                             ))}
                         </div>
 
-                        <form action={addImage} className="pt-4 border-t space-y-3">
+                        <AdminActionForm action={addImage} label="افزودن تصویر" fieldsClassName="grid gap-3" className="pt-4 border-t space-y-3">
                             <Input name="image" type="file" accept="image/*" required className="text-xs file:bg-primary/10 file:text-primary file:rounded-lg file:border-0 file:px-3 file:py-1" />
-                            <Button type="submit" variant="outline" className="w-full h-10 rounded-xl text-xs font-bold">
-                                <Upload className="w-4 h-4 ml-2" /> افزودن عکس جدید
-                            </Button>
-                        </form>
+
+                        </AdminActionForm>
                     </div>
                 </div>
             </div>

@@ -1,88 +1,83 @@
-import { db } from "@/lib/db";
-import { notFound } from "next/navigation";
+import { cache } from "react";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Metadata } from "next";
-import ProductCard from "@/components/storefront/ProductCard"; // 🔥 کامپوننت کارت محصول ایمپورت شد
+import { db } from "@/lib/db";
+import { catalogCard } from "@/lib/catalog-card";
+import { catalogPage, catalogPageSize, listingPath, type CatalogQuery } from "@/lib/catalog-pagination";
+import { listExplorePaths } from "@/lib/explore";
+import { breadcrumbSchema, decodeRouteSlug, detailPath, pageMetadata, serializeJsonLd } from "@/lib/seo";
+import ProductCard from "@/components/storefront/ProductCard";
+import CatalogPagination from "@/components/storefront/CatalogPagination";
 
-export const revalidate = 3600; // کش یک ساعته برای سرعت بالا
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<CatalogQuery> };
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-    const { slug } = await params;
-    const decodedSlug = decodeURIComponent(slug);
-    const category = await db.category.findFirst({
-        where: { OR: [{ slug: decodedSlug }, { name: decodedSlug }] }
+const getCategory = cache(async (slug: string) => {
+    const select = { id: true, name: true, slug: true };
+    const decoded = decodeRouteSlug(slug);
+    return await db.category.findUnique({ where: { slug }, select })
+        ?? (decoded === slug ? null : await db.category.findUnique({ where: { slug: decoded }, select }))
+        ?? db.category.findFirst({
+        where: { OR: [{ name: decoded }, { slug: decoded.replace(/-/g, " ") }, { slug: decoded.replace(/\s+/g, "-") }] },
+        select, orderBy: { id: "asc" },
     });
-    if (!category) return { title: "دسته‌بندی یافت نشد" };
-    return {
-        title: `خرید محصولات دسته ${category.name} | فروشگاه متین`,
-        description: `جدیدترین و باکیفیت‌ترین محصولات دسته ${category.name} را در فروشگاه متین ببینید و بخرید.`,
-    };
+});
+
+const categoryProductCount = cache((categoryId: string) => db.product.count({ where: { categoryId, isArchived: false } }));
+
+export async function generateMetadata({ params, searchParams }: Props) {
+    const [{ slug }, query] = await Promise.all([params, searchParams]);
+    const category = await getCategory(slug);
+    if (!category) notFound();
+    const page = catalogPage(query.page);
+    const total = await categoryProductCount(category.id);
+    if (page > 1 && page > Math.ceil(total / catalogPageSize)) notFound();
+    return pageMetadata({
+        title: `خرید ${category.name}${page > 1 ? `، صفحه ${page.toLocaleString("fa-IR")}` : ""} | متین هوم`,
+        description: `محصولات دستهٔ ${category.name} را در فروشگاه متین هوم ببینید و مقایسه کنید.`,
+        path: listingPath(detailPath("category", category.slug), page),
+        index: total > 0,
+    });
 }
 
-export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
-    const { slug } = await params;
-    const decodedSlug = decodeURIComponent(slug);
-
-    // 🔥 کوئری دیتابیس آپدیت شد تا اطلاعات متغیرها (variants) را برای پاپ‌آپ سبد خرید بیاورد
-    const category = await db.category.findFirst({
-        where: {
-            OR: [
-                { slug: decodedSlug }, { name: decodedSlug },
-                { slug: decodedSlug.replace(/-/g, ' ') }, { slug: decodedSlug.replace(/\s+/g, '-') },
-            ]
-        },
-        include: {
-            products: {
-                where: { isArchived: false },
-                orderBy: { createdAt: "desc" }, // مرتب‌سازی محصولات از جدید به قدیم
-                include: {
-                    images: true,
-                    variants: {
-                        include: {
-                            options: { include: { option: { include: { attribute: true } } } }
-                        }
-                    }
-                }
-            }
-        },
-    });
-
+export default async function CategoryPage({ params, searchParams }: Props) {
+    const [{ slug }, query] = await Promise.all([params, searchParams]);
+    const category = await getCategory(slug);
     if (!category) notFound();
+    const path = detailPath("category", category.slug);
+    const page = catalogPage(query.page);
+    if ((category.slug !== slug && category.slug !== decodeRouteSlug(slug)) || (query.page !== undefined && (page === 1 || query.page !== String(page)))) {
+        permanentRedirect(listingPath(path, page));
+    }
 
+    const [total, products, explore] = await Promise.all([
+        categoryProductCount(category.id),
+        db.product.findMany({
+            where: { categoryId: category.id, isArchived: false }, select: catalogCard,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: catalogPageSize, skip: (page - 1) * catalogPageSize,
+        }),
+        page === 1 ? listExplorePaths({ slug: category.slug }) : [],
+    ]);
+    const pages = Math.ceil(total / catalogPageSize);
+    if (page > 1 && page > pages) notFound();
     return (
-        <main className="container mx-auto px-4 py-6 md:py-12 max-w-[1400px]">
-            {/* هدر دسته‌بندی */}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8 md:mb-10 pb-4 md:pb-6 border-b border-border/50">
-                <div>
-                    <div className="flex items-center gap-2 text-xs md:text-sm text-foreground/60 mb-2">
-                        <Link href="/" className="hover:text-primary transition-colors">خانه</Link>
-                        <span>/</span>
-                        <span>دسته‌بندی</span>
-                    </div>
-                    <h1 className="text-2xl md:text-4xl font-black text-foreground">{category.name}</h1>
-                </div>
-                <span className="text-xs md:text-sm bg-primary/10 text-primary px-4 py-2 rounded-full font-bold">
-                    {category.products.length} محصول موجود
-                </span>
-            </div>
-
-            {/* لیست محصولات */}
-            {category.products.length === 0 ? (
-                <div className="text-center py-20 bg-secondary/5 rounded-3xl border border-border/50">
-                    <p className="text-foreground/60 text-base mb-6 font-medium">هنوز محصولی در این دسته‌بندی ثبت نشده است.</p>
-                    <Link href="/products" className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-primary/90 transition-transform">
-                        مشاهده همه محصولات <ArrowRight className="w-4 h-4" />
-                    </Link>
-                </div>
-            ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
-                    {/* 🔥 جادوی تمیزی کد: فقط کامپوننت ProductCard را صدا زدیم */}
-                    {category.products.map((product) => (
-                        <ProductCard key={product.id} product={product as any} />
-                    ))}
-                </div>
-            )}
+        <main className="container mx-auto max-w-[1400px] px-4 py-8">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema([
+                { title: "دسته‌بندی‌ها", path: "/categories" }, { title: category.name, path },
+            ])) }} />
+            <Link href="/categories" className="text-sm underline">دسته‌بندی‌ها</Link>
+            <h1 className="mt-3 text-3xl font-black">{category.name}</h1>
+            <p className="mb-6 mt-2 text-sm text-foreground/65">{total.toLocaleString("fa-IR")} محصول</p>
+            {products.length ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {products.map((product) => <ProductCard key={product.id} product={product} />)}
+            </div> : <p className="rounded-2xl border border-border p-5">هنوز محصولی در این دسته ثبت نشده است.</p>}
+            <CatalogPagination path={path} page={page} pages={pages} />
+            {explore.length > 0 && <section className="mt-8">
+                <h2 className="mb-3 font-bold">خرید بر اساس سایز و جنس</h2>
+                <ul className="flex flex-wrap gap-2">{explore.slice(0, 24).map(({ path, title }) => (
+                    <li key={path}><Link className="inline-block rounded-xl border border-border px-3 py-2 text-sm" href={path}>{title}</Link></li>
+                ))}</ul>
+            </section>}
         </main>
     );
 }

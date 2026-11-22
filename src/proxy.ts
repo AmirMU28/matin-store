@@ -1,15 +1,22 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { guardRequestRate } from '@/lib/request-rate-limit';
 
 // تغییر طلایی اینجاست: نام تابع دقیقاً به proxy تغییر کرد
 export async function proxy(request: NextRequest) {
+    const limited = await guardRequestRate(request);
+    if (limited) return limited;
+
+    const { pathname } = request.nextUrl;
+    if (!/^\/(dashboard|checkout|login|register|admin)(\/|$)/.test(pathname)) {
+        return NextResponse.next();
+    }
+
     const token = await getToken({
         req: request,
         secret: process.env.NEXTAUTH_SECRET
     });
-
-    const { pathname } = request.nextUrl;
 
     // ۱. بررسی صفحات ورود و ثبت‌نام
     const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register');
@@ -26,10 +33,7 @@ export async function proxy(request: NextRequest) {
         if (!token) {
             return NextResponse.redirect(new URL('/login', request.url));
         }
-        // اگر لاگین کرده ولی رول (Role) او ادمین نیست!
-        if (token.role !== 'ADMIN') {
-            return NextResponse.redirect(new URL('/', request.url)); // شوت می‌شود به صفحه اصلی
-        }
+
     }
 
     // ۳. مسیرهای محافظت‌شده کاربری عادی
@@ -43,14 +47,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: [
-        /*
-         * مسیرهایی که پروکسی باید روی آن‌ها نظارت کند
-         */
-        '/dashboard/:path*',
-        '/checkout/:path*',
-        '/login/:path*',
-        '/register/:path*',
-        '/admin/:path*' // دژ امنیتی ادمین
-    ],
+    matcher: ['/((?!_next/static/|_next/image$|images/|uploads/|favicon\\.ico$).*)'],
 };

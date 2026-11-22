@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import ArticleImageUploader from "@/components/admin/ArticleImageUploader";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 
 export default async function AdminArticlesPage() {
     const articles = await db.article.findMany({
@@ -84,7 +84,7 @@ export default async function AdminArticlesPage() {
                     <RichTextEditor name="content" defaultValue="" />
 
                     <div className="flex items-center gap-2">
-                        <input type="checkbox" name="isPublished" defaultChecked id="newPub" className="accent-primary w-4 h-4 cursor-pointer" />
+                        <input type="checkbox" name="isPublished" id="newPub" className="accent-primary w-4 h-4 cursor-pointer" />
                         <label htmlFor="newPub" className="text-xs font-bold text-foreground/70 cursor-pointer">انتشار مستقیم (تیک را بردارید تا پیش‌نویس شود)</label>
                     </div>
                 </div>
@@ -130,7 +130,7 @@ export default async function AdminArticlesPage() {
                                         )}
                                     </div>
                                     <div className="text-[10px] text-foreground/50 flex gap-4">
-                                        <span>تاریخ/اولویت: {new Date(article.createdAt).toLocaleString("fa-IR")}</span>
+                                        <span>تاریخ/اولویت: {new Date(article.createdAt).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })}</span>
                                     </div>
                                 </div>
                             </div>

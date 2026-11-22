@@ -1,26 +1,33 @@
 import { db } from "@/lib/db";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { Check, Trash2, Reply, ExternalLink, ShieldCheck, User, Star } from "lucide-react";
+import { Reply, ExternalLink, ShieldCheck, User, Star } from "lucide-react";
 import Link from "next/link";
+import AdminActionForm from "@/components/admin/AdminActionForm";
 
 // ==========================================
 // Server Actions (توابع اجرایی مستقیم روی دیتابیس)
 // ==========================================
 async function approveReview(id: string) {
     "use server";
+    const session = await getServerSession(authOptions);
+    if (session?.user?.role !== "ADMIN") return { text: "دسترسی غیرمجاز است.", error: true };
     await db.review.update({ where: { id }, data: { isApproved: true } });
     revalidatePath("/admin/reviews");
     revalidatePath("/products/[slug]", "page");
+    return { text: "نظر تأیید شد." };
 }
 
 async function deleteReview(id: string) {
     "use server";
+    const session = await getServerSession(authOptions);
+    if (session?.user?.role !== "ADMIN") return { text: "دسترسی غیرمجاز است.", error: true };
     await db.review.delete({ where: { id } });
     revalidatePath("/admin/reviews");
     revalidatePath("/products/[slug]", "page");
+    return { text: "نظر حذف شد." };
 }
 
 async function submitAdminReply(formData: FormData) {
@@ -51,16 +58,18 @@ async function submitAdminReply(formData: FormData) {
     revalidatePath("/products/[slug]", "page");
 }
 
-export default async function AdminReviewsPage() {
+export default async function AdminReviewsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
     const session = await getServerSession(authOptions);
     if (!session?.user || session.user.role !== "ADMIN") {
         redirect("/");
     }
 
+    const pendingOnly = (await searchParams).status === "pending";
+
     // واکشی تمام نظرات اصلی (بدون ریپلای‌ها) به همراه اطلاعات کاربر و محصول
     const reviews = await db.review.findMany({
-        where: { parentId: null },
-        orderBy: { createdAt: "desc" },
+        where: { parentId: null, isApproved: pendingOnly ? false : undefined },
+        orderBy: [{ isApproved: "asc" }, { createdAt: "desc" }],
         include: {
             user: { select: { name: true, phoneNumber: true } },
             product: { select: { name: true, slug: true } },
@@ -80,9 +89,14 @@ export default async function AdminReviewsPage() {
                 </div>
             </div>
 
+            <nav aria-label="فیلتر نظرات" className="flex flex-wrap gap-2 text-sm">
+                <Link href="/admin/reviews?status=pending" aria-current={pendingOnly ? "true" : undefined} className="rounded-lg border border-border px-3 py-2">در انتظار بررسی</Link>
+                <Link href="/admin/reviews" aria-current={!pendingOnly ? "true" : undefined} className="rounded-lg border border-border px-3 py-2">همه نظرات</Link>
+            </nav>
+
             {reviews.length === 0 ? (
                 <div className="bg-card p-10 rounded-3xl border border-border/50 text-center text-foreground/50">
-                    هنوز هیچ نظری در فروشگاه ثبت نشده است.
+                    {pendingOnly ? "نظری در صف بررسی نیست." : "هنوز هیچ نظری در فروشگاه ثبت نشده است."}
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-6">
@@ -119,18 +133,8 @@ export default async function AdminReviewsPage() {
 
                                     {/* اکشن بار (دکمه‌های تایید و حذف) */}
                                     <div className="flex items-center gap-2">
-                                        {!review.isApproved && (
-                                            <form action={approveAction}>
-                                                <button type="submit" title="تایید نظر" className="w-10 h-10 rounded-xl bg-green-500/10 text-green-600 flex items-center justify-center hover:bg-green-500/20 transition-colors">
-                                                    <Check className="w-5 h-5" />
-                                                </button>
-                                            </form>
-                                        )}
-                                        <form action={deleteAction}>
-                                            <button type="submit" title="حذف نظر" className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center hover:bg-red-500/20 transition-colors">
-                                                <Trash2 className="w-5 h-5" />
-                                            </button>
-                                        </form>
+                                        {!review.isApproved && <AdminActionForm action={approveAction} label="تأیید نظر" announceSuccess>{null}</AdminActionForm>}
+                                        <AdminActionForm action={deleteAction} label="حذف نظر" danger announceSuccess confirmation={`نظر «${review.user.name || "کاربر"}» دربارهٔ «${review.product.name}» حذف شود؟`}>{null}</AdminActionForm>
                                     </div>
                                 </div>
 

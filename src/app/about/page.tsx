@@ -1,4 +1,7 @@
+import { pageMetadata } from "@/lib/seo";
 import { ShieldCheck, Truck, Sparkles, HeartHandshake, PhoneCall, Mail, MapPin } from "lucide-react";
+
+export const metadata = pageMetadata({ title: "دربارهٔ متین هوم | کالای خواب متین", description: "درباره فروشگاه کالای خواب متین، راه‌های ارتباطی و محصولات متین هوم.", path: "/about" });
 
 export default function AboutPage() {
     return (

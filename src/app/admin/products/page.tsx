@@ -1,148 +1,127 @@
-import { db } from "@/lib/db";
 import Link from "next/link";
-import { Plus, Package, Trash2, Edit, Layers } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import type { Prisma } from "@prisma/client";
+import { authOptions } from "@/lib/auth";
+import { db } from "@/lib/db";
+import AdminActionForm from "@/components/admin/AdminActionForm";
 
-export default async function ProductsAdminPage() {
+const availabilityLabels = {
+    AVAILABLE: "قابل سفارش",
+    SOURCED: "قابل تهیه از بازار",
+    UNAVAILABLE: "موقتاً غیرقابل سفارش",
+};
+const inputClass = "min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm";
+
+export default async function ProductsAdminPage({ searchParams }: {
+    searchParams: Promise<{ q?: string; category?: string; archive?: string; page?: string }>;
+}) {
+    const query = await searchParams;
+    const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
+    const category = typeof query.category === "string" ? query.category : "";
+    const archived = query.archive === "archived";
+    const requested = typeof query.page === "string" && /^\d{1,7}$/.test(query.page) ? Math.max(1, Number(query.page)) : 1;
+    const where: Prisma.ProductWhereInput = {
+        isArchived: archived,
+        categoryId: category || undefined,
+        OR: q ? [{ name: { contains: q, mode: "insensitive" } }, { variants: { some: { sku: { contains: q, mode: "insensitive" } } } }] : undefined,
+    };
+    const [categories, count] = await Promise.all([
+        db.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+        db.product.count({ where }),
+    ]);
+    const pageSize = 20;
+    const lastPage = Math.max(1, Math.ceil(count / pageSize));
+    const page = Math.min(requested, lastPage);
     const products = await db.product.findMany({
-        where: { isArchived: false },
+        where, skip: (page - 1) * pageSize, take: pageSize,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: {
-            category: true,
-            images: true,
-            variants: true
+            category: { select: { name: true } },
+            _count: { select: { variants: true } },
+            variants: q ? { where: { sku: { contains: q, mode: "insensitive" } }, select: { sku: true }, take: 5 } : false,
         },
-        orderBy: { createdAt: "desc" }
     });
 
-    async function deleteProduct(formData: FormData) {
-        "use server";
-
-        const session = await getServerSession(authOptions);
-        if (!session?.user || session.user.role !== "ADMIN") {
-            throw new Error("دسترسی غیرمجاز! شما ادمین نیستید.");
-        }
-
-        const id = formData.get("id") as string;
-        if (!id) return;
-
-        // 🔥 سپر دفاعی جدید: اول چک کن محصول اصلاً در دیتابیس هست یا نه!
-        const existingProduct = await db.product.findUnique({ where: { id } });
-        if (!existingProduct) {
-            console.warn("محصول قبلاً حذف شده یا وجود ندارد.");
-            return; // بدون ارور دادن از تابع خارج می‌شویم
-        }
-        try {
-            const variants = await db.variant.findMany({
-                where: { productId: id }
-            });
-            const variantIds = variants.map(v => v.id);
-
-            let hasOrders = false;
-
-            // بررسی می‌کنیم آیا در فاکتوری ثبت شده یا نه
-            if (variantIds.length > 0) {
-                const existingOrder = await db.orderItem.findFirst({
-                    where: { variantId: { in: variantIds } }
-                });
-                if (existingOrder) hasOrders = true;
-            }
-
-            if (hasOrders) {
-                // 🔥 حالت اول (Soft Delete): محصول فروخته شده، پس فقط بایگانی می‌شود
-                await db.product.update({
-                    where: { id, isArchived: false },
-                    data: { isArchived: true }
-                });
-            } else {
-                // 🔥 حالت دوم (Hard Delete): محصول تاحالا فروخته نشده، پس کلاً نابودش می‌کنیم
-                if (variantIds.length > 0) {
-                    await db.variant.deleteMany({ where: { productId: id } });
-                }
-                await db.product.delete({ where: { id } });
-            }
-
-            revalidatePath("/admin/products");
-
-        } catch (error) {
-            console.error("خطای حذف محصول:", error);
-            throw error;
-        }
+    function href(page: number) {
+        const params = new URLSearchParams({ page: String(page) });
+        if (q) params.set("q", q);
+        if (category) params.set("category", category);
+        if (archived) params.set("archive", "archived");
+        return `/admin/products?${params}`;
     }
-    return (
-        <div className="space-y-8">
-            <div className="flex items-center justify-between">
+
+    async function saveAvailability(data: FormData) {
+        "use server";
+        const session = await getServerSession(authOptions);
+        if (session?.user?.role !== "ADMIN") return { text: "دسترسی غیرمجاز است.", error: true };
+        const id = data.get("id");
+        const availability = data.get("availability");
+        if (typeof id !== "string" || (availability !== "AVAILABLE" && availability !== "SOURCED" && availability !== "UNAVAILABLE")) {
+            return { text: "وضعیت فروش نامعتبر است.", error: true };
+        }
+        const product = await db.product.update({ where: { id }, data: { availability }, select: { slug: true } });
+        revalidatePath("/admin/products");
+        revalidatePath(`/products/${product.slug}`);
+        return { text: "وضعیت فروش ذخیره شد." };
+    }
+
+    async function toggleArchive(data: FormData) {
+        "use server";
+        const session = await getServerSession(authOptions);
+        if (session?.user?.role !== "ADMIN") return { text: "دسترسی غیرمجاز است.", error: true };
+        const id = data.get("id");
+        if (typeof id !== "string") return { text: "محصول نامعتبر است.", error: true };
+        const product = await db.product.update({ where: { id }, data: { isArchived: !archived }, select: { slug: true } });
+        revalidatePath("/admin/products");
+        revalidatePath(`/products/${product.slug}`);
+        revalidatePath("/products");
+        revalidatePath("/");
+        return { text: archived ? "محصول از بایگانی خارج شد." : "محصول بایگانی شد." };
+    }
+
+    return <section className="space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+            <div><h1 className="text-2xl font-black">محصولات</h1><p className="text-sm text-foreground/65">{count.toLocaleString("fa-IR")} محصول</p></div>
+            <Link href="/admin/products/new" className="rounded-xl bg-foreground px-4 py-2 text-sm font-bold text-background">افزودن محصول</Link>
+        </header>
+        <form method="get" className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto] xl:items-end">
+            <label className="grid gap-1 text-xs">نام محصول یا SKU<input className={inputClass} type="search" name="q" maxLength={100} defaultValue={q} /></label>
+            <label className="grid gap-1 text-xs">دسته‌بندی<select className={inputClass} name="category" defaultValue={category}><option value="">همه دسته‌ها</option>{categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
+            <label className="grid gap-1 text-xs">وضعیت بایگانی<select className={inputClass} name="archive" defaultValue={archived ? "archived" : "active"}><option value="active">محصولات فعال</option><option value="archived">بایگانی</option></select></label>
+            <button type="submit" className="rounded-xl border border-border px-4 py-2 text-sm font-bold hover:bg-muted">اعمال فیلترها</button>
+        </form>
+        {products.length === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-center">محصولی مطابق فیلترها پیدا نشد.</p>}
+        <ul className="space-y-3">
+            {products.map((product) => <li key={product.id} className="grid gap-4 rounded-2xl border border-border bg-card p-4 xl:grid-cols-[1fr_auto]">
                 <div>
-                    <h1 className="text-xl font-black text-foreground">مدیریت محصولات</h1>
-                    <p className="text-xs text-foreground/50 mt-1">افزودن، ویرایش و کنترل موجودی محصولات فروشگاه</p>
-                </div>
-                <Link href="/admin/products/new">
-                    <Button className="h-12 px-6 rounded-2xl">
-                        <Plus className="w-4 h-4 ml-2" /> افزودن محصول جدید
-                    </Button>
-                </Link>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4">
-                {products.map((product) => {
-                    const mainImage = product.images[0]?.url || "/images/matin-logo.png";
-                    return (
-                        <div key={product.id} className="bg-card p-4 rounded-3xl border border-border/50 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="flex items-center gap-4">
-                                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-secondary/10 shrink-0 border border-border/50">
-                                    <img src={mainImage} alt={product.name} className="w-full h-full object-cover" />
-                                </div>
-                                <div className="space-y-1">
-                                    <h3 className="font-black text-foreground text-base">{product.name}</h3>
-                                    <div className="flex items-center gap-2 text-xs text-foreground/60">
-                                        <span className="bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">
-                                            {product.category.name}
-                                        </span>
-                                        <span>قیمت پایه: {product.basePrice.toLocaleString("fa-IR")} تومان</span>
-                                        <span>تعداد واریانت‌ها: {product.variants.length} عدد</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 border-t md:border-none border-border/50 pt-3 md:pt-0 justify-end">
-                                {/* دکمه مدیریت واریانت‌ها */}
-                                <Link href={`/admin/products/${product.id}/variants`}>
-                                    <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 text-xs font-bold">
-                                        <Layers className="w-4 h-4 ml-1 text-primary" /> واریانت‌ها
-                                    </Button>
-                                </Link>
-
-                                {/* دکمه ویرایش اطلاعات پایه */}
-                                <Link href={`/admin/products/${product.id}/edit`}>
-                                    <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 text-xs font-bold">
-                                        <Edit className="w-4 h-4 ml-1 text-secondary" /> ویرایش
-                                    </Button>
-                                </Link>
-
-                                {/* دکمه حذف */}
-                                <form action={deleteProduct}>
-                                    <input type="hidden" name="id" value={product.id} />
-                                    <Button variant="ghost" size="sm" type="submit" className="text-destructive hover:bg-destructive/10 rounded-xl h-10 px-3">
-                                        <Trash2 className="w-4 h-4" />
-                                    </Button>
-                                </form>
-                            </div>
-                        </div>
-                    );
-                })}
-
-                {products.length === 0 && (
-                    <div className="bg-card p-12 rounded-3xl border border-dashed border-border/80 text-center space-y-3">
-                        <Package className="w-12 h-12 text-foreground/20 mx-auto" />
-                        <p className="text-sm font-bold text-foreground/60">هنوز هیچ محصولی ثبت نشده است.</p>
-                        <Link href="/admin/products/new">
-                            <Button variant="outline" size="sm" className="mt-2">اولین محصول را بسازید</Button>
-                        </Link>
+                    <h2 className="font-black">{product.name}</h2>
+                    <p className="mt-1 text-xs text-foreground/65">{product.category.name} · {product.basePrice.toLocaleString("fa-IR")} تومان · {product._count.variants.toLocaleString("fa-IR")} تنوع</p>
+                    <p className="mt-1 text-xs font-semibold">{archived ? "بایگانی‌شده" : availabilityLabels[product.availability]}</p>
+                    {product.variants?.map(({ sku }) => <span key={sku} dir="ltr" className="me-1 mt-1 inline-block rounded bg-muted px-2 text-xs">{sku}</span>)}
+                    <div className="mt-3 flex gap-3 text-sm font-semibold">
+                        <Link href={`/admin/products/${product.id}/variants`} className="underline underline-offset-4">تنوع‌ها</Link>
+                        <Link href={`/admin/products/${product.id}/edit`} className="underline underline-offset-4">ویرایش محصول</Link>
                     </div>
-                )}
-            </div>
-        </div>
-    );
+                </div>
+                <div className="space-y-3">
+                    {!archived && <AdminActionForm action={saveAvailability} label="ذخیره وضعیت">
+                        <input type="hidden" name="id" value={product.id} />
+                        <label className="grid gap-1 text-xs">وضعیت فروش<select name="availability" className={inputClass} defaultValue={product.availability}>
+                            {Object.entries(availabilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </select></label>
+                    </AdminActionForm>}
+                    <AdminActionForm key={String(archived)} action={toggleArchive} announceSuccess label={archived ? "بازگردانی" : "بایگانی"} danger={!archived}
+                        confirmation={archived ? undefined : `«${product.name}» از فروشگاه پنهان شود؟ سوابق سفارش حفظ می‌شوند.`}>
+                        <input type="hidden" name="id" value={product.id} />
+                    </AdminActionForm>
+                </div>
+            </li>)}
+        </ul>
+        {lastPage > 1 && <nav aria-label="صفحه‌بندی محصولات" className="flex justify-between text-sm">
+            {page > 1 ? <Link href={href(page - 1)}>قبلی</Link> : <span />}
+            <span>صفحه {page.toLocaleString("fa-IR")} از {lastPage.toLocaleString("fa-IR")}</span>
+            {page < lastPage ? <Link href={href(page + 1)}>بعدی</Link> : <span />}
+        </nav>}
+    </section>;
 }

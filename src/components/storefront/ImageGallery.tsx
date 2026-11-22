@@ -2,10 +2,11 @@
 
 import { useState, useRef } from "react";
 import Image from "next/image";
+import { fallbackImage, imageUrl } from "@/lib/seo";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 
 interface ImageGalleryProps {
-    images: any[];
+    images: { id: string; url: string; isMain?: boolean }[];
     productName: string;
 }
 
@@ -13,7 +14,7 @@ export default function ImageGallery({ images, productName }: ImageGalleryProps)
     // لیست تصاویر با مقدار پیش‌فرض در صورت خالی بودن
     const galleryImages = images && images.length > 0
         ? images
-        : [{ id: "placeholder", url: "/images/placeholder.png" }];
+        : [{ id: "placeholder", url: fallbackImage }];
 
     // تعیین تصویر پیش‌فرض (عکس اصلی یا اولین عکس)
     const defaultIndex = Math.max(0, galleryImages.findIndex((i) => i.isMain));
@@ -67,11 +68,11 @@ export default function ImageGallery({ images, productName }: ImageGalleryProps)
                 {/* تصویر فعال */}
                 <Image
                     key={currentImage.url}
-                    src={currentImage.url}
+                    src={imageUrl(currentImage.url)} unoptimized={!imageUrl(currentImage.url).startsWith("/")}
                     alt={`${productName} - تصویر ${currentIndex + 1}`}
                     fill
-                    priority={currentIndex === 0}
-                    sizes="(max-width: 768px) 100vw, 50vw"
+                    preload={currentIndex === defaultIndex}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1152px) 50vw, 528px"
                     className="object-cover transition-opacity duration-300"
                 />
 
@@ -125,7 +126,7 @@ export default function ImageGallery({ images, productName }: ImageGalleryProps)
                                     }`}
                             >
                                 <Image
-                                    src={img.url}
+                                    src={imageUrl(img.url)} unoptimized={!imageUrl(img.url).startsWith("/")}
                                     alt={`${productName} thumbnail ${index + 1}`}
                                     fill
                                     sizes="80px"

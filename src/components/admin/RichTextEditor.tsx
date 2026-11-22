@@ -2,7 +2,6 @@
 
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import Link from '@tiptap/extension-link';
 import { useState } from 'react';
 
 export default function RichTextEditor({ name, defaultValue }: { name: string, defaultValue: string }) {
@@ -11,8 +10,7 @@ export default function RichTextEditor({ name, defaultValue }: { name: string, d
 
     const editor = useEditor({
         extensions: [
-            StarterKit,
-            Link.configure({ openOnClick: false }),
+            StarterKit.configure({ link: { openOnClick: false } }),
         ],
         content: defaultValue,
         immediatelyRender: false,
