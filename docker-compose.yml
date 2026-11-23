@@ -26,7 +26,7 @@ services:
   app:
     #build: . # 🔥 تغییر اول و حیاتی: اضافه شدن مسیر بیلد
     #image: matin-app:latest
-    image: amirmohammadiu/matinhomee:latest
+    image: amirmohammadiu/matinhomee:v4
     container_name: matin_app
     restart: always
     ports:
