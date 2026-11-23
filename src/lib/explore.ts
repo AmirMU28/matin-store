@@ -23,22 +23,30 @@ export function explorePath(category: string, size: string, material: string) {
     return detailPath("explore", parts.join("~"));
 }
 
-export const findExplore = cache(async (slug: string) => {
+export function getExploreScope(slug: string) {
     const parts = decodeRouteSlug(slug).split("~");
     if (parts.length !== 3) return null;
     const [categorySlug, size, material] = parts;
     const path = explorePath(categorySlug, size, material);
     if (!path) return null;
 
-    const category = await db.category.findUnique({ where: { slug: categorySlug }, select: { id: true, name: true, slug: true } });
-    if (!category) return null;
     const variantFilter = {
         ...availableExploreVariant,
         AND: [optionFilter(sizeName, size), optionFilter(materialName, material)],
     } satisfies Prisma.VariantWhereInput;
+    return { categorySlug, size, material, path, variantFilter };
+}
+
+export const findExplore = cache(async (slug: string) => {
+    const scope = getExploreScope(slug);
+    if (!scope) return null;
+    const { categorySlug, size, material, path, variantFilter } = scope;
+    const category = await db.category.findUnique({ where: { slug: categorySlug }, select: { id: true, name: true, slug: true } });
+    if (!category) return null;
+
     const products = await db.product.findMany({
         where: { categoryId: category.id, variants: { some: variantFilter } },
-        select: { ...catalogCard, variants: { ...catalogCard.variants, where: variantFilter } },
+        select: catalogCard,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 24,
     });

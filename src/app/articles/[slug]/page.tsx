@@ -127,7 +127,8 @@ export default async function ArticleDetailPage({ params }: Props) {
                 {/* نمایش تصویر جلد در صورت وجود */}
                 {cover && (
                     <div className="relative mb-8 rounded-3xl overflow-hidden border border-border/50 shadow-lg bg-card aspect-[16/9]">
-                        <Image src={cover} alt={dbArticle.title} fill sizes="(max-width: 896px) 100vw, 896px"
+                        <Image src={cover} alt={dbArticle.title} fill quality={70}
+                            sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 895px) calc(100vw - 48px), 848px"
                             loading="eager" fetchPriority="high" unoptimized={!cover.startsWith("/")} className="object-cover" />
                     </div>
                 )}

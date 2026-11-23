@@ -4,6 +4,7 @@ import { catalogCard } from "@/lib/catalog-card";
 import { pageMetadata } from "@/lib/seo";
 import CatalogPagination from "@/components/storefront/CatalogPagination";
 import { db } from "@/lib/db";
+import { measureStorefront } from "@/lib/storefront-timing";
 import Link from "next/link";
 import { PackageX, SearchX } from "lucide-react";
 import ProductCard from "@/components/storefront/ProductCard"; // 🔥 کامپوننت فوق‌العاده‌مان اضافه شد
@@ -45,11 +46,11 @@ export default async function ProductsPage({ searchParams }: Props) {
         ] : undefined,
     };
     const [totalCount, products] = await Promise.all([
-        db.product.count({ where }),
-        db.product.findMany({
+        measureStorefront("catalog.count", () => db.product.count({ where })),
+        measureStorefront("catalog.cards", () => db.product.findMany({
             where, select: catalogCard, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             take: catalogPageSize, skip: (currentPage - 1) * catalogPageSize,
-        }),
+        })),
     ]);
     const totalPages = Math.ceil(totalCount / catalogPageSize);
     if (currentPage > 1 && currentPage > totalPages) notFound();
@@ -92,8 +93,8 @@ export default async function ProductsPage({ searchParams }: Props) {
             ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
                     {/* 🔥 جادوی تمیزی کد: فقط کامپوننت ProductCard را صدا زدیم */}
-                    {products.map((product) => (
-                        <ProductCard key={product.id} product={product} />
+                    {products.map((product, index) => (
+                        <ProductCard key={product.id} product={product} imagePriority={index === 0 ? "high" : index === 1 ? "early" : undefined} />
                     ))}
                 </div>
             )}

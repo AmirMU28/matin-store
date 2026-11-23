@@ -53,6 +53,7 @@ COPY --from=builder /app/prisma ./prisma
 # کپی کردن پوشه استندالون که نکست ساخته است
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+RUN mkdir -p .next/cache/images && chown nextjs:nodejs .next/cache .next/cache/images
 
 USER nextjs
 

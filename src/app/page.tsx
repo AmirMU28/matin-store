@@ -1,4 +1,4 @@
-export const dynamic = 'force-dynamic';
+import { connection } from "next/server";
 import { pageMetadata, serializeJsonLd, siteUrl } from "@/lib/seo";
 import { getStoreCategories, matchingCategoryPath } from "@/lib/store-categories";
 import Hero from "@/components/home/Hero";
@@ -21,6 +21,7 @@ const website = {
 };
 
 export default async function Home() {
+  await connection();
   const categories = await getStoreCategories();
   const categoryLinks = ["حوله تن پوش", "بالش", "پتو"].map((name) => matchingCategoryPath(categories, name));
   return (

@@ -1,7 +1,8 @@
 import AdminActionForm from "@/components/admin/AdminActionForm";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Package, DollarSign, Layers, FileText, ArrowRight, Image as ImageIcon, Percent } from "lucide-react";
@@ -55,6 +56,7 @@ export default async function EditProductPage({ params }: Props) {
                 discountPercent // 🔥 ارسال به دیتابیس
             }
         });
+        updateTag(storefrontCategoryTag);
         revalidatePath(`/admin/products/${productId}/edit`);
         revalidatePath(`/products/${productSlug}`);
         return { text: "مشخصات محصول ذخیره شد." };

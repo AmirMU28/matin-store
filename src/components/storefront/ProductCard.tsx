@@ -2,16 +2,22 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useState } from "react";
+import type { CatalogCardProduct } from "@/lib/catalog-card";
 import { detailPath, imageUrl } from "@/lib/seo";
 import { discountedPrice } from "@/lib/product-pricing";
 import { ShoppingBag } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
-// دقت کن آدرس دهی‌ها درست باشد
-import VariantSelector from "@/components/storefront/VariantSelector";
+import QuickBuyOptions from "@/components/storefront/QuickBuyOptions";
 import WishlistButton from "@/components/storefront/WishlistButton";
 
-export default function ProductCard({ product }: { product: any }) {
-    const mainImage = imageUrl(product.images?.find((image: { isMain?: boolean }) => image.isMain)?.url ?? product.images?.[0]?.url);
+export default function ProductCard({ product, imagePriority, exploreSlug }: {
+    product: CatalogCardProduct;
+    imagePriority?: "high" | "early";
+    exploreSlug?: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const mainImage = imageUrl(product.images[0]?.url);
     const originalPrice = product.basePrice;
     const discount = product.discountPercent || 0;
     const finalPrice = discountedPrice(originalPrice, 0, discount);
@@ -37,13 +43,15 @@ export default function ProductCard({ product }: { product: any }) {
                         src={mainImage}
                         alt={`تصویر ${product.name}`}
                         fill
+                        loading={imagePriority ? "eager" : "lazy"}
+                        fetchPriority={imagePriority === "high" ? "high" : undefined}
                         sizes="(max-width: 639px) 160px, 240px" unoptimized={!mainImage.startsWith("/")}
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                 </Link>
 
                 {/* 🔥 فقط همین دکمه پاپ‌آپ (Dialog) روی عکس باقی ماند - دکمه اضافی از پایین حذف شد */}
-                <Dialog>
+                <Dialog open={open} onOpenChange={setOpen}>
                     <DialogTrigger aria-label="انتخاب گزینه‌ها" className="absolute bottom-2 left-2 sm:-bottom-12 sm:group-hover:bottom-2 transition-transform duration-300 z-20 bg-background/90 backdrop-blur-md text-foreground p-2.5 sm:p-3 rounded-xl shadow-lg hover:bg-primary hover:text-white">
                         <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                     </DialogTrigger>
@@ -59,7 +67,7 @@ export default function ProductCard({ product }: { product: any }) {
                                     <p className="text-primary font-bold text-sm mt-2">{finalPrice.toLocaleString("fa-IR")} تومان</p>
                                 </div>
                             </div>
-                            <VariantSelector product={product} />
+                            {open && <QuickBuyOptions id={product.id} path={path} exploreSlug={exploreSlug} />}
                         </div>
                     </DialogContent>
                 </Dialog>

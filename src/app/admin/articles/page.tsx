@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { homeMagazineTag } from "@/lib/storefront-cache-tags";
 import Link from "next/link";
 import { FileText, Plus, Trash2, Edit, CheckCircle, XCircle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ export default async function AdminArticlesPage() {
             }
         });
 
+        updateTag(homeMagazineTag);
         revalidatePath("/admin/articles");
         revalidatePath("/articles");
     }
@@ -60,6 +62,7 @@ export default async function AdminArticlesPage() {
 
         const id = formData.get("id") as string;
         await db.article.delete({ where: { id } });
+        updateTag(homeMagazineTag);
 
         revalidatePath("/admin/articles");
         revalidatePath("/articles");

@@ -4,14 +4,13 @@ import path from "node:path";
 import Image from "next/image";
 import { detailPath, pageMetadata } from "@/lib/seo";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Box } from "lucide-react";
-
-// این خط باعث می‌شود صفحه کش نشود و همیشه دسته‌بندی‌های جدید را فوری نشان دهد
-export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({ title: "دسته‌بندی‌های کالای خواب | متین هوم", description: "انواع روتختی، بالش، پتو و حوله را بر اساس دسته‌بندی فروشگاه متین هوم پیدا کنید.", path: "/categories" });
 
 export default async function CategoriesPage() {
+    await connection();
     // خواندن تمام دسته‌بندی‌ها از دیتابیس (بدون مرتب‌سازی بر اساس تاریخ)
     const [categories, files] = await Promise.all([
         getStoreCategories(),

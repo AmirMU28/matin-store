@@ -72,7 +72,7 @@ export default function ImageGallery({ images, productName }: ImageGalleryProps)
                     alt={`${productName} - تصویر ${currentIndex + 1}`}
                     fill
                     preload={currentIndex === defaultIndex}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1152px) 50vw, 528px"
+                    sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 767px) calc(100vw - 48px), (max-width: 1151px) calc(50vw - 48px), 528px"
                     className="object-cover transition-opacity duration-300"
                 />
 

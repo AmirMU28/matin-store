@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getAllProducts } from "@/lib/services/product.service";
@@ -6,6 +7,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { catalogId, catalogImage, catalogSlug } from "@/lib/catalog-validation";
 import { db } from "@/lib/db";
+import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
 
 const productSchema = z.object({
     name: z.string().trim().min(1).max(160),
@@ -51,6 +53,7 @@ export async function POST(req: Request) {
             },
             include: { images: true },
         });
+        revalidateTag(storefrontCategoryTag, { expire: 0 });
         return NextResponse.json(created);
     } catch {
         console.error("Product creation failed");

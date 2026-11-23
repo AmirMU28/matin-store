@@ -19,6 +19,10 @@
 
 The [root layout](../../src/app/layout.tsx) is shared. The [proxy](../../src/proxy.ts) guards dashboard, checkout and admin pages. HTTP handlers live under `src/app/api/`; uploaded-file reads have their own `/uploads/[filename]` route.
 
+The homepage product feed renders its first two cards on the server. [The feed endpoint](../../src/app/api/products/feed/route.ts) supplies up to four more non-archived products per request using the last displayed product ID as a cursor.
+
+[Quick-buy options](../../src/app/api/products/%5Bid%5D/options/route.ts) are read when the customer opens a card's purchase dialog. The response is uncached and respects the variant filter on Explore pages. [The card projection](../../src/lib/catalog-card.ts) keeps the initial lists and feed responses small.
+
 ## Module boundaries
 `src/components/` contains shared UI, storefront, home, layout and admin components. `src/lib/` holds database, gateway, rate limiting and product helpers. `src/store/` holds cart state and `src/types/` holds NextAuth type augmentation.
 

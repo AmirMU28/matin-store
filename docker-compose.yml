@@ -41,6 +41,7 @@ services:
       - SMS_IR_PARAM_NAME=${SMS_IR_PARAM_NAME}
       - CRON_SECRET=${CRON_SECRET}
       - RATE_LIMIT_INGRESS_SECRET=${RATE_LIMIT_INGRESS_SECRET:-}
+      - STOREFRONT_TIMING=${STOREFRONT_TIMING:-0}
     depends_on:
       db:
         condition: service_healthy # 🔥 تغییر سوم: صبر کردن تا بالا آمدن کامل دیتابیس
@@ -48,10 +49,12 @@ services:
       - matin_network
     volumes:
       - matin_uploads:/app/public/uploads
+      - matin_image_cache:/app/.next/cache/images
 
 volumes:
   matin_db_data:
   matin_uploads:
+  matin_image_cache:
 
 networks:
   matin_network:

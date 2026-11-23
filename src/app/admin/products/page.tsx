@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
 import { getServerSession } from "next-auth";
 import type { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
@@ -73,6 +74,7 @@ export default async function ProductsAdminPage({ searchParams }: {
         const id = data.get("id");
         if (typeof id !== "string") return { text: "محصول نامعتبر است.", error: true };
         const product = await db.product.update({ where: { id }, data: { isArchived: !archived }, select: { slug: true } });
+        updateTag(storefrontCategoryTag);
         revalidatePath("/admin/products");
         revalidatePath(`/products/${product.slug}`);
         revalidatePath("/products");

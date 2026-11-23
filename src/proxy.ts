@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { guardRequestRate } from '@/lib/request-rate-limit';
+import { measureStorefront } from '@/lib/storefront-timing';
 
 // تغییر طلایی اینجاست: نام تابع دقیقاً به proxy تغییر کرد
 export async function proxy(request: NextRequest) {
-    const limited = await guardRequestRate(request);
+    const limited = await measureStorefront('proxy.rateLimit', () => guardRequestRate(request));
     if (limited) return limited;
 
     const { pathname } = request.nextUrl;

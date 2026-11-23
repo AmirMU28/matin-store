@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
 import { Plus, Trash2, Tag, Edit2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ export default async function CategoriesPage() {
         const name = formData.get("name") as string;
         const slug = name.replace(/\s+/g, '-').toLowerCase();
         await db.category.create({ data: { name, slug } });
+        updateTag(storefrontCategoryTag);
         revalidatePath("/admin/categories");
     }
 
@@ -35,6 +37,7 @@ export default async function CategoriesPage() {
         }
         const id = formData.get("id") as string;
         await db.category.delete({ where: { id } });
+        updateTag(storefrontCategoryTag);
         revalidatePath("/admin/categories");
     }
 
@@ -49,6 +52,7 @@ export default async function CategoriesPage() {
         const id = formData.get("id") as string;
         const name = formData.get("name") as string;
         await db.category.update({ where: { id }, data: { name } });
+        updateTag(storefrontCategoryTag);
         revalidatePath("/admin/categories");
     }
 

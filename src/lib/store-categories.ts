@@ -1,12 +1,17 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { detailPath } from "@/lib/seo";
+import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
+import { measureStorefront } from "@/lib/storefront-timing";
 
-export const getStoreCategories = cache(() => db.category.findMany({
+const readStoreCategories = unstable_cache(() => measureStorefront("storefront.categories.query", () => db.category.findMany({
     where: { products: { some: { isArchived: false } } },
     orderBy: { slug: "asc" },
     select: { id: true, name: true, slug: true },
-}));
+})), ["storefront-categories"], { revalidate: 300, tags: [storefrontCategoryTag] });
+
+export const getStoreCategories = cache(readStoreCategories);
 
 type StoreCategory = Awaited<ReturnType<typeof getStoreCategories>>[number];
 

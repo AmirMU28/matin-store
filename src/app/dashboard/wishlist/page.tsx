@@ -6,6 +6,7 @@ import { HeartCrack, Heart } from "lucide-react";
 import Link from "next/link";
 import ProductCard from "@/components/storefront/ProductCard";
 import { Button } from "@/components/ui/button";
+import { catalogCard } from "@/lib/catalog-card";
 
 // 🔥 اطمینان از اینکه صفحه همیشه داینامیک رندر می‌شود (بدون کش شدن استاتیک)
 export const dynamic = "force-dynamic";
@@ -23,14 +24,7 @@ export default async function WishlistPage() {
         where: {
             userId: session.user.id
         },
-        include: {
-            product: {
-                include: {
-                    images: true,
-                    category: true
-                }
-            }
-        },
+        select: { product: { select: catalogCard } },
         orderBy: {
             createdAt: 'desc'
         }

@@ -1,11 +1,17 @@
 import { catalogCard } from "@/lib/catalog-card";
+import { getProductFeedPage } from "@/lib/product-feed";
+import { getBestSellerVariantIds, getHomeArticles } from "@/lib/home-content";
+import { measureStorefront } from "@/lib/storefront-timing";
 import { getStoreCategories, matchingCategoryPath } from "@/lib/store-categories";
 import { detailPath, imageUrl } from "@/lib/seo";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import Image from "next/image";
 import ProductCard from "@/components/storefront/ProductCard";
-import { Percent } from "lucide-react";
+import ProductFeed from "@/components/home/ProductFeed";
+import { ArrowLeft, Percent } from "lucide-react";
+
+const sectionLink = "inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-bold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current";
 
 // کامپوننت کمکی برای تیترهای خط‌دار
 const SectionTitle = ({ title }: { title: string }) => (
@@ -17,27 +23,26 @@ const SectionTitle = ({ title }: { title: string }) => (
 );
 
 export default async function FeaturedProducts() {
-    const [newProducts, discountedProducts, ranked, articles, categories] = await Promise.all([
-        db.product.findMany({ where: { isArchived: false }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 10, select: catalogCard }),
-        db.product.findMany({ where: { isArchived: false, discountPercent: { gt: 0 } }, orderBy: [{ discountPercent: "desc" }, { id: "asc" }], take: 10, select: catalogCard }),
-        db.orderItem.groupBy({
-            by: ["variantId"], where: { order: { refId: { not: null }, status: { in: ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"] } }, variant: { product: { isArchived: false } } },
-            _sum: { quantity: true }, orderBy: { _sum: { quantity: "desc" } }, take: 10,
-        }),
-        db.article.findMany({
-            where: { isPublished: true, createdAt: { lte: new Date() } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 6,
-            select: { id: true, slug: true, title: true, image: true, createdAt: true },
-        }),
+    const [newProducts, discountedProducts, ranked, articles, categories, productFeed] = await Promise.all([
+        measureStorefront("home.newProducts", () => db.product.findMany({
+            where: { isArchived: false }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 10, select: catalogCard,
+        })),
+        measureStorefront("home.discounts", () => db.product.findMany({
+            where: { isArchived: false, discountPercent: { gt: 0 } }, orderBy: [{ discountPercent: "desc" }, { id: "asc" }], take: 10, select: catalogCard,
+        })),
+        getBestSellerVariantIds(),
+        getHomeArticles(),
         getStoreCategories(),
+        getProductFeedPage(2),
     ]);
 
-    const variants = ranked.length ? await db.variant.findMany({
-        where: { id: { in: ranked.map(({ variantId }) => variantId) } },
+    const variants = ranked.length ? await measureStorefront("home.bestSellers.cards", () => db.variant.findMany({
+        where: { id: { in: ranked }, product: { isArchived: false } },
         select: { id: true, product: { select: catalogCard } },
-    }) : [];
+    })) : [];
     const productsByVariant = new Map(variants.map(({ id, product }) => [id, product]));
     const seen = new Set<string>();
-    const bestSellers = ranked.length ? ranked.flatMap(({ variantId }) => {
+    const bestSellers = ranked.length ? ranked.flatMap((variantId) => {
         const product = productsByVariant.get(variantId);
         if (!product || seen.has(product.id)) return [];
         seen.add(product.id);
@@ -125,28 +130,42 @@ export default async function FeaturedProducts() {
                 </section>
             )}
 
-            {/* سکشن ۵: مجله دکوراسیون */}
             {articles.length > 0 && (
-                <section>
-                    <SectionTitle title="مجله دکوراسیون متین" />
-                    <div className={carouselClasses}>
-                        {articles.map((article) => (
-                            <Link key={article.id} href={detailPath("articles", article.slug)} className="w-[260px] md:w-[320px] shrink-0 snap-start group flex flex-col">
-                                <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden mb-4 bg-secondary/10 border border-border/50">
-                                    <Image src={imageUrl(article.image)} alt={article.title} fill sizes="(max-width: 768px) 260px, 320px" unoptimized={!imageUrl(article.image).startsWith("/")} className="object-cover transition-transform duration-700 group-hover:scale-105" />
-                                </div>
-                                <h3 className="font-black text-sm md:text-base text-foreground line-clamp-2 leading-relaxed group-hover:text-primary transition-colors px-1">
-                                    {article.title}
-                                </h3>
-                                <p className="text-xs text-foreground/50 mt-2 px-1">
-                                    {new Date(article.createdAt).toLocaleDateString("fa-IR")}
-                                </p>
-                            </Link>
-                        ))}
+                <section aria-labelledby="shopping-guides" className="rounded-2xl bg-[#efe7dc] px-4 pt-3 pb-4 text-[#2b241d] sm:p-7">
+                    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 sm:mb-6">
+                        <h2 id="shopping-guides" className="text-xl font-black sm:text-3xl">راهنمای خرید و نگهداری</h2>
+                        <Link href="/articles" prefetch={false} className={sectionLink}>
+                            همهٔ مقاله‌ها
+                            <ArrowLeft className="size-4" aria-hidden="true" />
+                        </Link>
                     </div>
+                    <ul className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+                        {articles.map((article) => {
+                            const image = imageUrl(article.image);
+                            return (
+                                <li key={article.id}>
+                                    <Link href={detailPath("articles", article.slug)} prefetch={false} className="group flex h-full min-h-24 overflow-hidden rounded-lg border border-[#dacebf] bg-[#faf6f0] hover:border-[#7a6452] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current sm:flex-col">
+                                        <div className="relative w-24 shrink-0 overflow-hidden bg-[#e5dbcd] sm:aspect-[16/9] sm:w-full">
+                                            <Image src={image} alt="" fill sizes="(max-width: 639px) 96px, (max-width: 1279px) 33vw, 370px" unoptimized={!image.startsWith("/")} className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]" />
+                                        </div>
+                                        <div className="flex flex-1 items-center justify-between gap-2 p-3 sm:p-4">
+                                            <h3 className="text-sm leading-6 font-bold sm:text-base">{article.title}</h3>
+                                            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                                        </div>
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </section>
             )}
 
+            {productFeed.products.length > 0 && (
+                <section aria-label="محصولات بیشتر">
+                    <SectionTitle title="محصولات بیشتر" />
+                    <ProductFeed initial={productFeed} />
+                </section>
+            )}
         </div>
     );
 }

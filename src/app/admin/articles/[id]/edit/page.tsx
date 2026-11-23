@@ -4,7 +4,8 @@ import { sanitizeRichText } from "@/lib/rich-text";
 import { catalogImage } from "@/lib/catalog-validation";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { homeMagazineTag } from "@/lib/storefront-cache-tags";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FileText, ArrowRight, CalendarClock } from "lucide-react";
@@ -70,6 +71,7 @@ export default async function EditArticlePage({ params }: Props) {
             }
         });
 
+        updateTag(homeMagazineTag);
         revalidatePath("/admin/articles");
         revalidatePath("/articles");
         revalidatePath(`/articles/${updated.slug}`);

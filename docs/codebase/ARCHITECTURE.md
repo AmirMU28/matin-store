@@ -21,6 +21,8 @@ One Next.js App Router application hosts storefront, customer dashboard, admin U
 ## Layer responsibilities and reused patterns
 App Router pages compose server reads and client UI. Route handlers return JSON for mutations and gateway callbacks. `src/lib/db.ts` owns Prisma client construction and development reuse. The product service exists alongside direct page queries. The schema defines products, variants, users, addresses, orders, OTPs and content entities.
 
+The homepage [caches magazine cards and confirmed-sales ranking IDs](../../src/lib/home-content.ts). [Category navigation](../../src/lib/store-categories.ts) and magazine data use five-minute revalidation with invalidation on the associated admin mutations. Ranking IDs revalidate after one minute. Product cards and quick-buy options query current catalog data. The homepage HTML remains request-rendered.
+
 ## Known architecture risks
 Payment receipt (`Order.refId`) is the persisted marker for bank acceptance. Fulfillment can advance separately after a receipt is recorded. A verified payment can recover a locally expired order. Sourced-to-order fulfillment continues without an inventory reservation or a new stock floor.
 

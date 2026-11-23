@@ -5,7 +5,7 @@ import ImageGallery from "@/components/storefront/ImageGallery";
 import VariantSelector from "@/components/storefront/VariantSelector";
 import { cache } from "react";
 import Link from "next/link";
-import { catalogCard } from "@/lib/catalog-card";
+import { productOptions } from "@/lib/catalog-card";
 import { defaultProductVariant, discountedPrice } from "@/lib/product-pricing";
 import { saleQuantityLimit } from "@/lib/sale-quantity";
 import { breadcrumbSchema, decodeRouteSlug, detailPath, imageUrl, pageMetadata, serializeJsonLd, siteName, siteUrl } from "@/lib/seo";
@@ -23,7 +23,7 @@ const stripHtml = (html: string) => html.replace(/<[^>]*>?/gm, '');
 const getProduct = cache(async (slug: string) => {
     const decoded = decodeRouteSlug(slug);
     const select = {
-        ...catalogCard,
+        ...productOptions,
         description: true,
         category: { select: { name: true, slug: true } },
         images: { orderBy: [{ isMain: "desc" as const }, { id: "asc" as const }], select: { id: true, url: true, isMain: true } },

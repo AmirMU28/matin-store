@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Package, Upload, DollarSign, Layers, FileText, Percent } from "lucide-react";
@@ -79,6 +80,7 @@ export default async function NewProductPage() {
             }
         });
 
+        updateTag(storefrontCategoryTag);
         revalidatePath("/admin/products");
         redirect(`/admin/products/${newProduct.id}/variants`);
     }
