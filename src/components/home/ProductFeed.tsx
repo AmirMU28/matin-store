@@ -51,14 +51,14 @@ export default function ProductFeed({ initial }: { initial: ProductFeedPage }) {
 
     return (
         <>
-            <ul className="grid grid-cols-[repeat(2,minmax(0,10rem))] gap-3 sm:grid-cols-[repeat(2,minmax(0,15rem))] md:grid-cols-[repeat(4,minmax(0,15rem))] md:gap-6">
+            <ul className="mx-auto flex max-w-[68.5rem] flex-wrap justify-center gap-3 md:gap-6">
                 {products.map((product) => (
-                    <li key={product.id} className="flex min-w-0 [&>div]:max-w-full">
+                    <li key={product.id} className="flex min-w-0 max-w-44 basis-[calc(50%_-_0.375rem)] sm:max-w-64 md:basis-[calc(25%_-_1.125rem)] [&>div]:w-full">
                         <ProductCard product={product} />
                     </li>
                 ))}
             </ul>
-            <div ref={sentinel} className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div ref={sentinel} className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
                 {status !== "done" && (
                     <button
                         type="button"
@@ -72,7 +72,7 @@ export default function ProductFeed({ initial }: { initial: ProductFeedPage }) {
                 <Link href="/products" prefetch={false} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
                     همهٔ محصولات
                 </Link>
-                <span role="status" className={status === "error" ? "w-full text-sm text-foreground/75" : "sr-only"}>
+                <span role="status" className={status === "error" ? "w-full text-center text-sm text-foreground/75" : "sr-only"}>
                     {status === "error" ? "بارگذاری محصولات انجام نشد." : status === "loading" ? "در حال دریافت محصولات بیشتر." : `${products.length.toLocaleString("fa-IR")} محصول نمایش داده شد.`}
                 </span>
             </div>
