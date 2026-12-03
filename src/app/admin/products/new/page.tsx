@@ -2,14 +2,13 @@ import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
 import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Package, Upload, DollarSign, Layers, FileText, Percent } from "lucide-react";
 import RichTextEditor from "@/components/admin/RichTextEditor";
-import { headers } from "next/headers";
+import AdminActionForm from "@/components/admin/AdminActionForm";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { saveUploadedImage } from "@/lib/upload-image";
+import { InvalidImage, saveUploadedImage } from "@/lib/upload-image";
 
 export default async function NewProductPage() {
     // گرفتن دسته‌بندی‌ها برای نمایش در دراپ‌داون
@@ -57,12 +56,17 @@ export default async function NewProductPage() {
         // 🔥 این خط دقیقاً باید اینجا باشد (داخل تابع)
         const discountPercent = parseInt(formData.get("discountPercent") as string) || 0;
 
-        const imageFile = formData.get("image") as File;
+        const imageFile = formData.get("image");
         const slug = name.replace(/\s+/g, '-').toLowerCase() + "-" + Math.floor(Math.random() * 1000);
         let imageUrl = "/images/matin-logo.png";
 
-        if (imageFile && imageFile.size > 0) {
-            imageUrl = await saveUploadedImage(imageFile);
+        if (imageFile instanceof File && imageFile.size > 0) {
+            try {
+                imageUrl = await saveUploadedImage(imageFile);
+            } catch (error) {
+                if (error instanceof InvalidImage) return { text: error.message, error: true };
+                throw error;
+            }
         }
 
         const newProduct = await db.product.create({
@@ -92,7 +96,12 @@ export default async function NewProductPage() {
                 <p className="text-xs text-foreground/50 mt-1">مشخصات، قیمت و تصویر محصول جدید را وارد کنید</p>
             </div>
 
-            <form action={createProduct} className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
+            <AdminActionForm
+                action={createProduct}
+                label="ثبت و ذخیره محصول"
+                className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6"
+                fieldsClassName="space-y-6 [&>button]:ms-auto [&>button]:flex [&>button]:h-12 [&>button]:rounded-2xl [&>button]:px-8 [&>button]:font-bold"
+            >
 
                 {/* نام محصول */}
                 <div className="space-y-2">
@@ -153,17 +162,11 @@ export default async function NewProductPage() {
                     <label className="text-xs font-bold text-foreground/70 flex items-center gap-2">
                         <Upload className="w-4 h-4 text-primary" /> تصویر اصلی محصول
                     </label>
-                    <Input name="image" type="file" accept="image/*" className="h-14 file:mt-2 file:bg-primary/10 file:text-primary file:border-0 file:rounded-xl file:px-4 file:py-1 text-xs bg-background cursor-pointer" />
+                    <Input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="product-photo-formats" className="h-14 file:mt-2 file:bg-primary/10 file:text-primary file:border-0 file:rounded-xl file:px-4 file:py-1 text-xs bg-background cursor-pointer" />
+                    <p id="product-photo-formats" className="text-xs text-foreground/65">JPG، PNG، WebP یا GIF تا ۵ مگابایت.</p>
                 </div>
 
-                {/* دکمه ثبت */}
-                <div className="pt-4 border-t border-border/50 flex justify-end">
-                    <Button type="submit" className="h-12 px-8 rounded-2xl font-bold">
-                        ثبت و ذخیره محصول
-                    </Button>
-                </div>
-
-            </form>
+            </AdminActionForm>
         </div>
     );
 }

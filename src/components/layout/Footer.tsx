@@ -65,7 +65,11 @@ export default function Footer() {
                             </li>
                             <li className="flex items-start gap-2">
                                 <MapPin className="w-4 h-4 text-primary flex-shrink-0 mt-1" />
-                                <span>تهران ، تهرانسر خیابان چهاردهم ( گیتی نما ) مرکز خرید پاویلیون ، منفی ۱ پلاک ۱۶</span>
+                                <span>شعبه 1: تهران ، تهرانسر خیابان چهاردهم ( گیتی نما ) مرکز خرید پاویلیون ، همکف پلاک 52</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <MapPin className="w-4 h-4 text-primary flex-shrink-0 mt-1" />
+                                <span>شعبه 2: تهران ، یافت آیاد ،شهرک امام خمینی ، خیابان مظفری ،کوچه بحری پلاک 12</span>
                             </li>
                         </ul>
                     </div>

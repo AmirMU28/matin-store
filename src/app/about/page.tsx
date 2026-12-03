@@ -84,7 +84,11 @@ export default function AboutPage() {
                     </div>
                     <div className="flex items-start gap-3 text-foreground/80">
                         <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-sm leading-relaxed">تهران ، تهرانسر خیابان چهاردهم ( گیتی نما ) مرکز خرید پاویلیون ، منفی ۱ پلاک ۱۶</span>
+                        <span className="text-sm leading-relaxed">تهران ، تهرانسر خیابان چهاردهم ( گیتی نما ) مرکز خرید پاویلیون ،همکف پلاک 52</span>
+                    </div>
+                    <div className="flex items-start gap-3 text-foreground/80">
+                        <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                        <span>شعبه 2: تهران ، یافت آیاد ،شهرک امام خمینی ، خیابان مظفری ،کوچه بحری پلاک 12</span>
                     </div>
                 </div>
             </div>
