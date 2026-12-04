@@ -9,6 +9,7 @@ import AdminActionForm from "@/components/admin/AdminActionForm";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { InvalidImage, saveUploadedImage } from "@/lib/upload-image";
+import { fallbackImage } from "@/lib/seo";
 
 export default async function NewProductPage() {
     // گرفتن دسته‌بندی‌ها برای نمایش در دراپ‌داون
@@ -58,7 +59,7 @@ export default async function NewProductPage() {
 
         const imageFile = formData.get("image");
         const slug = name.replace(/\s+/g, '-').toLowerCase() + "-" + Math.floor(Math.random() * 1000);
-        let imageUrl = "/images/matin-logo.png";
+        let imageUrl = fallbackImage;
 
         if (imageFile instanceof File && imageFile.size > 0) {
             try {
@@ -100,7 +101,9 @@ export default async function NewProductPage() {
                 action={createProduct}
                 label="ثبت و ذخیره محصول"
                 className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6"
-                fieldsClassName="space-y-6 [&>button]:ms-auto [&>button]:flex [&>button]:h-12 [&>button]:rounded-2xl [&>button]:px-8 [&>button]:font-bold"
+                fieldsClassName="space-y-6"
+                submitContainerClassName="flex justify-end border-t border-border/50 pt-4"
+                submitClassName="h-12 rounded-2xl px-8 font-bold"
             >
 
                 {/* نام محصول */}
