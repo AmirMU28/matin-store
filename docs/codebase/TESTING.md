@@ -26,7 +26,7 @@ No first-party automated test files or npm `test` script were identified in the 
 | SEO | Fetch local `/robots.txt` and `/sitemap.xml` and follow sample URLs. Inspect canonical, Open Graph and JSON-LD on rendered detail pages. |
 
 ## Mocking and isolation
-[TODO] No test mock or fixture setup identified. The checked-in gateway selects production endpoints by default. Use an isolated integration configuration before exercising payment and SMS.
+The checkout integration test requires a disposable PostgreSQL database named `matin_payment_fixture` on `127.0.0.1`. Set `DATABASE_URL` to that database, run `npm exec -- prisma migrate deploy` and `npm exec -- prisma generate`, then run `node tests/checkout.integration.mjs`. The test starts a Next.js development server on port 3118 and a gateway fixture on an ephemeral loopback port. It sets its own session, schedule, and gateway credentials and leaves SMS out of the payment flow. It checks payment ownership, concurrent stock holds, repeated callbacks, late settlement, and recovery without a browser return. Remove the disposable database after testing.
 
 ## Coverage and quality signals
 No configured coverage threshold was identified. The image workflow builds and pushes a Docker image.

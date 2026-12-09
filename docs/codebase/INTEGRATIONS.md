@@ -2,8 +2,10 @@
 
 ## Inventory
 - SMS.ir sends verification messages from the OTP handler. It uses `SMS_IR_API_KEY`, `SMS_IR_TEMPLATE_ID` and optional `SMS_IR_PARAM_NAME`.
-- Zarinpal initiates and verifies payments via `src/lib/zarinpal.ts`. The module reads `ZARINPAL_MERCHANT_ID` and selects its endpoints using `IS_SANDBOX`, currently false.
-- NextAuth uses credentials and JWT sessions. `NEXTAUTH_URL` is also read when constructing checkout callbacks and crawler URLs.
+- Zarinpal initiates and verifies payments via `src/lib/zarinpal.ts`. Live payments require the production runtime, an HTTPS checkout origin, and `ZARINPAL_MERCHANT_ID`. Set `ZARINPAL_SANDBOX=true` and `ZARINPAL_SANDBOX_MERCHANT_ID` in a separate test environment. An order keeps its gateway mode for later verification.
+- NextAuth uses credentials and JWT sessions. Set `NEXTAUTH_URL` to the canonical HTTPS origin for payments in production. The checkout verifies the request origin and uses the configured origin for the return URL.
+- Apply the payment migration before deploying the matching application image. Set `MATIN_APP_IMAGE` to that image and `CRON_SECRET` for both services. Enable the included scheduler with `docker compose --profile payment-maintenance up -d` or use the existing scheduler to POST `/api/cron/cancel-orders` about once per minute with the bearer secret. Keep one scheduler active. Inspect its logs for deferred checks. [Payment hardening](PAYMENT-HARDENING.md)
+- Configure reverse-proxy access logs to omit the query string on `/payment/verify`. The provider supplies its transaction identifier on that inbound URL and the application subsequently redirects to `/payment/result`.
 
 ## Data stores
 PostgreSQL is accessed through the Prisma PostgreSQL adapter with `DATABASE_URL`. Compose declares a persistent database volume and a mount for uploads. The local schema and migrations are versioned under `prisma/`.

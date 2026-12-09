@@ -1,11 +1,14 @@
 import { db } from "@/lib/db";
-
-const pendingLifetimeMs = 15 * 60 * 1000;
+import { paymentLifetime } from "@/lib/checkout-order";
 
 export function expireUnpaidOrders(now = new Date(), orderId?: string) {
     return db.$transaction(async (tx) => {
         const expired = await tx.order.updateManyAndReturn({
-            where: { id: orderId, status: "PENDING", refId: null, createdAt: { lte: new Date(now.getTime() - pendingLifetimeMs) } },
+            where: {
+                id: orderId, status: "PENDING", refId: null,
+                OR: [{ paymentExpiresAt: { lte: now } },
+                    { paymentExpiresAt: null, createdAt: { lte: new Date(+now - paymentLifetime) } }],
+            },
             data: { status: "CANCELLED" },
             select: { id: true },
         });

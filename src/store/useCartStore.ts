@@ -14,6 +14,12 @@ export interface CartItem {
     stock: number;
 }
 
+export const paidCartKey = "matin-checkout-cart";
+
+export function cartSignature(items: Pick<CartItem, "id" | "quantity">[]) {
+    return JSON.stringify(items.map(({ id, quantity }) => [id, quantity]).sort());
+}
+
 interface CartStore {
     items: CartItem[];
     addItem: (item: CartItem) => void;

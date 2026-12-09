@@ -187,6 +187,13 @@ model Order {
   authority       String?     @unique // توکن یکتایی که درگاه قبل از پرداخت به ما می‌دهد
   refId           String?     @unique // شماره پیگیری (رسید دیجیتال) بعد از پرداخت موفق
   paymentGateway  String? // نام درگاهی که کاربر انتخاب کرده (مثلاً "ZARINPAL" یا "SNAPPPAY")
+  checkoutFingerprint String?
+  paymentExpiresAt    DateTime?
+  paymentRequestedAt  DateTime?
+  paymentCheckAfter   DateTime?
+  paymentCheckedAt    DateTime?
+  paymentSandbox      Boolean  @default(false)
+  inventoryReviewRequired Boolean @default(false)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -196,6 +203,9 @@ model Order {
   @@index([userId]) // برای صفحه سفارشات کاربر
   // 🔥 اضافه شد: برای پنل ادمین که سفارشات را از جدید به قدیم سورت می‌کند
   @@index([createdAt])
+  @@index([userId, checkoutFingerprint, paymentExpiresAt])
+  @@index([paymentCheckAfter])
+  @@index([status, paymentExpiresAt])
 }
 
 model OrderEvent {
@@ -216,6 +226,7 @@ model OrderItem {
   quantity      Int
   priceAtSale   Int
   originalPrice Int? // قیمت اصلی (بدون تخفیف) در زمان ثبت سفارش
+  stockRequired Boolean?
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)

@@ -6,6 +6,8 @@ import { measureStorefront } from '@/lib/storefront-timing';
 
 // تغییر طلایی اینجاست: نام تابع دقیقاً به proxy تغییر کرد
 export async function proxy(request: NextRequest) {
+    // The scheduler uses an internal connection and is authenticated in its handler.
+    if (request.nextUrl.pathname === "/api/cron/cancel-orders" && request.method === "POST") return NextResponse.next();
     const limited = await measureStorefront('proxy.rateLimit', () => guardRequestRate(request));
     if (limited) return limited;
 

@@ -11,10 +11,17 @@ const nextConfig = {
     },
   },
   async headers() {
-    return ["/admin/:path*", "/dashboard/:path*", "/cart/:path*", "/checkout/:path*", "/login/:path*", "/register/:path*", "/payment/:path*"].map((source) => ({
+    const noindex = ["/admin/:path*", "/dashboard/:path*", "/cart/:path*", "/checkout/:path*", "/login/:path*", "/register/:path*", "/payment/:path*"].map((source) => ({
       source,
       headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
     }));
+    return [...noindex, ...["/checkout/:path*", "/payment/:path*", "/dashboard/orders/:path*", "/api/payment/:path*", "/api/checkout"].map((source) => ({
+      source,
+      headers: [
+        { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ],
+    }))];
   },
 };
 

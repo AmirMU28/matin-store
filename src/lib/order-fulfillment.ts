@@ -13,13 +13,16 @@ export async function updateOrderFulfillment(id: string, data: FormData) {
     }
     const shipment = shipmentSchema.safeParse({ carrier: data.get("carrier") ?? "", trackingCode: data.get("trackingCode") ?? "" });
     if (!shipment.success) return { text: "نام شرکت حمل یا کد رهگیری بیش از حد طولانی است.", error: true };
+    const previous = {
+        PROCESSING: ["PAID"], SHIPPED: ["PAID", "PROCESSING"], DELIVERED: ["SHIPPED"], CANCELLED: ["PENDING"],
+    } as const;
 
     return db.$transaction(async (tx) => {
         const eligible = status === "CANCELLED"
-            ? { id, status: "PENDING" as const, refId: null }
-            : { id, refId: { not: null } };
+            ? { id, refId: null }
+            : { id, refId: { not: null }, inventoryReviewRequired: false };
         const changed = await tx.order.updateMany({
-            where: { ...eligible, AND: { status: { not: status } } },
+            where: { ...eligible, status: { in: [...previous[status]] } },
             data: {
                 status,
                 ...(status === "SHIPPED" ? { carrier: shipment.data.carrier || null, trackingCode: shipment.data.trackingCode || null } : {}),

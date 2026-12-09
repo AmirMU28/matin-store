@@ -72,6 +72,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                         <div className="space-y-3 border-t border-border bg-background/60 p-4 text-sm">
                             <p><strong>گیرنده و نشانی: </strong>{order.shippingAddress || "ثبت نشده"}</p>
                             {order.refId && <p><strong>رسید: </strong><bdi>{order.refId}</bdi></p>}
+                            {order.inventoryReviewRequired && <p className="font-bold text-amber-800 dark:text-amber-300">پرداخت ثبت شده و موجودی نیاز به بررسی دارد.</p>}
                             <ul className="space-y-1">
                                 {order.items.map((item) => <li key={item.id}>
                                     {item.variant.product.name}

@@ -1,86 +1,61 @@
-// src/lib/zarinpal.ts
+const sandboxOrigin = "https://sandbox.zarinpal.com";
+const liveApiOrigin = "https://api.zarinpal.com";
+const livePaymentOrigin = "https://www.zarinpal.com";
+export const gatewayTimeout = 10_000;
 
-// فعلاً روی true می‌گذاریم تا به درگاه تستی وصل شویم. 
-// موقع لانچ اصلی فقط کافیست این را false کنی!
-const IS_SANDBOX = false;
-
-const ZARINPAL_MERCHANT_ID = process.env.ZARINPAL_MERCHANT_ID; // ۳۶ کاراکتر تستی
-
-const urls = {
-    request: IS_SANDBOX
-        ? "https://sandbox.zarinpal.com/pg/v4/payment/request.json"
-        : "https://api.zarinpal.com/pg/v4/payment/request.json",
-    verify: IS_SANDBOX
-        ? "https://sandbox.zarinpal.com/pg/v4/payment/verify.json"
-        : "https://api.zarinpal.com/pg/v4/payment/verify.json",
-    startPay: IS_SANDBOX
-        ? "https://sandbox.zarinpal.com/pg/StartPay/"
-        : "https://www.zarinpal.com/pg/StartPay/"
-};
-
-export function paymentUrl(authority: string) {
-    return `${urls.startPay}${encodeURIComponent(authority)}`;
+export function isPaymentAuthority(value: unknown): value is string {
+    return typeof value === "string" && /^[A-Za-z0-9-]{1,128}$/.test(value);
 }
 
-export const zarinpal = {
-    // ۱. درخواست شروع پرداخت
-    request: async ({ amount, description, callbackUrl, mobile }: { amount: number, description: string, callbackUrl: string, mobile?: string }) => {
-        try {
-            // زرین‌پال مبالغ را به ریال می‌گیرد، پس تومان را ضرب‌در ۱۰ می‌کنیم
-            const amountInRial = amount * 10;
+export function paymentsInSandbox() {
+    return process.env.ZARINPAL_SANDBOX === "true";
+}
 
-            const response = await fetch(urls.request, {
-                method: 'POST',
-                signal: AbortSignal.timeout(10000),
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({
-                    merchant_id: ZARINPAL_MERCHANT_ID,
-                    amount: amountInRial,
-                    description,
-                    callback_url: callbackUrl,
-                    metadata: { mobile }
-                })
-            });
+export function gatewayConfig(sandbox: boolean) {
+    if (!sandbox && process.env.NODE_ENV !== "production") return null;
+    const merchantId = (sandbox ? process.env.ZARINPAL_SANDBOX_MERCHANT_ID : process.env.ZARINPAL_MERCHANT_ID)?.trim();
+    if (!merchantId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(merchantId)) return null;
+    const fixture = process.env.ZARINPAL_LOCAL_FIXTURE;
+    if (fixture && (process.env.NODE_ENV === "production" || !sandbox || !/^http:\/\/127\.0\.0\.1:\d{4,5}$/.test(fixture) || !URL.parse(fixture))) return null;
+    return { merchantId, apiOrigin: fixture || (sandbox ? sandboxOrigin : liveApiOrigin),
+        paymentOrigin: fixture || (sandbox ? sandboxOrigin : livePaymentOrigin) };
+}
 
-            const data = await response.json();
+type GatewayConfig = NonNullable<ReturnType<typeof gatewayConfig>>;
 
-            if (response.ok && data.data?.code === 100 && typeof data.data.authority === "string" && data.data.authority) {
-                return {
-                    success: true,
-                    authority: data.data.authority,
-                };
-            }
-            return { success: false, error: data.errors };
-        } catch {
-            return { success: false, error: "خطای ارتباط با درگاه" };
-        }
-    },
+export function paymentUrl(config: GatewayConfig, authority: string) {
+    return new URL("/pg/StartPay/" + encodeURIComponent(authority), config.paymentOrigin).href;
+}
 
-    // ۲. تایید پرداخت بعد از بازگشت کاربر
-    verify: async ({ amount, authority }: { amount: number, authority: string }) => {
-        try {
-            const amountInRial = amount * 10;
-
-            const response = await fetch(urls.verify, {
-                method: 'POST',
-                signal: AbortSignal.timeout(10000),
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({
-                    merchant_id: ZARINPAL_MERCHANT_ID,
-                    amount: amountInRial,
-                    authority
-                })
-            });
-
-            const data = await response.json();
-
-            // کد 100 یعنی پرداخت موفق، 101 یعنی پرداخت قبلاً تایید شده
-            if (response.ok && (data.data?.code === 100 || data.data?.code === 101) && /^\d+$/.test(String(data.data.ref_id))) {
-                return { success: true, refId: String(data.data.ref_id) };
-            }
-            return { success: false, error: data.errors };
-        } catch {
-            return { success: false, error: "خطای ارتباط با درگاه در مرحله تایید" };
-        }
+async function callGateway(config: GatewayConfig, action: "request" | "verify", amountToman: number, values: object) {
+    const amount = amountToman * 10;
+    if (!Number.isSafeInteger(amount) || amount < 1000) return null;
+    try {
+        const response = await fetch(config.apiOrigin + "/pg/v4/payment/" + action + ".json", {
+            method: "POST",
+            cache: "no-store",
+            redirect: "error",
+            signal: AbortSignal.timeout(gatewayTimeout),
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ merchant_id: config.merchantId, amount, ...values }),
+        });
+        if (!response.ok) return null;
+        const result = await response.json() as { data?: { code?: number; authority?: unknown; ref_id?: unknown } };
+        return result.data ?? null;
+    } catch {
+        return null;
     }
-};
+}
+
+export async function requestPayment(config: GatewayConfig, amount: number, description: string, callbackUrl: string) {
+    const data = await callGateway(config, "request", amount, { description, callback_url: callbackUrl });
+    return data?.code === 100 && isPaymentAuthority(data.authority) ? data.authority : null;
+}
+
+export async function verifyPayment(config: GatewayConfig, amount: number, authority: string) {
+    const data = await callGateway(config, "verify", amount, { authority });
+    if (data?.code !== 100 && data?.code !== 101) return null;
+    const reference = data.ref_id;
+    if (typeof reference === "string" && /^[0-9]{1,64}$/.test(reference) && /[1-9]/.test(reference)) return reference;
+    return typeof reference === "number" && Number.isSafeInteger(reference) && reference > 0 ? String(reference) : null;
+}
