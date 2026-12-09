@@ -2,8 +2,11 @@ import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { checkoutDeadline } from "@/lib/checkout-order";
+import { gatewayConfig, isPaymentAuthority, paymentUrl } from "@/lib/zarinpal";
+import { cancelPendingPayment, refreshPayment } from "@/app/payment/actions";
 import Link from "next/link";
-import { ArrowRight, Package, PhoneCall, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { ArrowRight, Package, PhoneCall, Clock, CheckCircle2, XCircle, type LucideIcon } from "lucide-react";
 
 export default async function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await getServerSession(authOptions);
@@ -20,21 +23,25 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
         }
     });
 
-    if (!order) redirect("/profile/orders");
+    if (!order) redirect("/dashboard/orders");
 
     // استایل وضعیت سفارش (آپدیت شده با PROCESSING و رفع ارور تایپ‌اسکریپت)
-    const statusConfig: Record<string, { text: string; color: string; bg: string; icon: any }> = {
+    const statusConfig: Record<string, { text: string; color: string; bg: string; icon: LucideIcon }> = {
         PENDING: { text: "در انتظار پرداخت", color: "text-yellow-600", bg: "bg-yellow-500/10", icon: Clock },
         PAID: { text: "پرداخت شده", color: "text-blue-600", bg: "bg-blue-500/10", icon: CheckCircle2 },
         PROCESSING: { text: "در حال آماده‌سازی", color: "text-indigo-600", bg: "bg-indigo-500/10", icon: Package }, // 🔥 این خط جا مانده بود!
         SHIPPED: { text: "ارسال شده", color: "text-purple-600", bg: "bg-purple-500/10", icon: Package },
         DELIVERED: { text: "تحویل داده شده", color: "text-green-600", bg: "bg-green-500/10", icon: CheckCircle2 },
-        CANCELLED: { text: "لغو شده (عدم پرداخت)", color: "text-red-500", bg: "bg-red-500/10", icon: XCircle },
+        CANCELLED: { text: "لغو شده", color: "text-red-500", bg: "bg-red-500/10", icon: XCircle },
     };
 
     // اگر به هر دلیلی وضعیتی بود که در لیست بالا نبود، سیستم کرش نکند و یک وضعیت پیش‌فرض نشان دهد
     const currentStatus = statusConfig[order.status] || statusConfig["PENDING"];
     const StatusIcon = currentStatus.icon;
+    const pendingPayment = !order.refId && order.paymentGateway === "ZARINPAL" && isPaymentAuthority(order.authority);
+    const canContinue = pendingPayment && order.status === "PENDING" && checkoutDeadline(order) > new Date();
+    const gateway = canContinue ? gatewayConfig(order.paymentSandbox) : null;
+    const payLink = gateway && order.authority ? paymentUrl(gateway, order.authority) : null;
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-8">
@@ -62,6 +69,19 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
                     </div>
                 </div>
 
+                {order.inventoryReviewRequired && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">
+                    پرداخت شما ثبت شده است و فروشگاه در حال بررسی امکان تأمین سفارش است.
+                </p>}
+                {order.paymentGateway === "ZARINPAL" && !order.refId && (pendingPayment || order.status === "PENDING") && <div className="flex flex-wrap gap-3">
+                    {payLink && <a className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground" href={payLink}>ادامهٔ پرداخت</a>}
+                    {pendingPayment && <form action={refreshPayment.bind(null, order.id)}>
+                        <button className="rounded-xl border border-border px-4 py-2 text-sm font-bold">بررسی نتیجهٔ پرداخت</button>
+                    </form>}
+                    {order.status === "PENDING" && <form action={cancelPendingPayment.bind(null, order.id)}>
+                        <button className="rounded-xl border border-border px-4 py-2 text-sm font-bold">لغو سفارش پرداخت‌نشده</button>
+                    </form>}
+                </div>}
+
                 {/* لیست اقلام */}
                 <div className="space-y-4">
                     <h2 className="font-bold text-lg">اقلام سفارش</h2>
@@ -88,7 +108,7 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
                     </div>
                     <div className="bg-secondary/10 p-4 rounded-2xl space-y-3 text-sm">
                         <div className="flex justify-between">
-                            <span className="text-foreground/70">مبلغ کل پرداخت شده:</span>
+                            <span className="text-foreground/70">{order.refId ? "مبلغ پرداخت‌شده" : "مبلغ سفارش"}</span>
                             <span className="font-black text-lg text-primary">{order.totalAmount.toLocaleString("fa-IR")} تومان</span>
                         </div>
                         {order.refId && (

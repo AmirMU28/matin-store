@@ -26,7 +26,7 @@ services:
   app:
     #build: . # 🔥 تغییر اول و حیاتی: اضافه شدن مسیر بیلد
     #image: matin-app:latest
-    image: amirmohammadiu/matinhomee:v4
+    image: ${MATIN_APP_IMAGE:-amirmohammadiu/matinhomee:v4}
     container_name: matin_app
     restart: always
     ports:
@@ -36,6 +36,8 @@ services:
       - NEXTAUTH_URL=${NEXTAUTH_URL}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - ZARINPAL_MERCHANT_ID=${ZARINPAL_MERCHANT_ID}
+      - ZARINPAL_SANDBOX=${ZARINPAL_SANDBOX:-false}
+      - ZARINPAL_SANDBOX_MERCHANT_ID=${ZARINPAL_SANDBOX_MERCHANT_ID:-}
       - SMS_IR_API_KEY=${SMS_IR_API_KEY}
       - SMS_IR_TEMPLATE_ID=${SMS_IR_TEMPLATE_ID}
       - SMS_IR_PARAM_NAME=${SMS_IR_PARAM_NAME}
@@ -50,6 +52,18 @@ services:
     volumes:
       - matin_uploads:/app/public/uploads
       - matin_image_cache:/app/.next/cache/images
+
+  payment-maintenance:
+    image: ${MATIN_APP_IMAGE:-amirmohammadiu/matinhomee:v4}
+    profiles: [payment-maintenance]
+    restart: unless-stopped
+    command: ["node", "scripts/payment-maintenance.mjs"]
+    environment:
+      - CRON_SECRET=${CRON_SECRET}
+    depends_on:
+      - app
+    networks:
+      - matin_network
 
 volumes:
   matin_db_data:

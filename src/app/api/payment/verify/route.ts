@@ -1,69 +1,33 @@
-import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
 import { z } from "zod";
+import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { zarinpal } from "@/lib/zarinpal";
+import { checkOrderPayment, paymentOrderSelect } from "@/lib/order-payment";
+import { allowsPaymentMutation, paymentJson, paymentOrigin, readPaymentJson } from "@/lib/payment-http";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { isPaymentAuthority } from "@/lib/zarinpal";
 
-const requestSchema = z.object({
-    authority: z.string().trim().min(1).max(128),
-    status: z.string().max(32),
-});
+const previousRequest = z.object({ authority: z.string().refine(isPaymentAuthority), status: z.enum(["OK", "NOK"]) });
 
-export async function POST(req: Request) {
-    try {
-        const parsed = requestSchema.safeParse(await req.json().catch(() => null));
-        if (!parsed.success) {
-            return NextResponse.json({ error: "اطلاعات پرداخت ناقص است." }, { status: 400 });
-        }
-
-        const { authority, status } = parsed.data;
-        const order = await db.order.findUnique({
-            where: { authority },
-            include: { items: true },
-        });
-        if (!order || order.paymentGateway !== "ZARINPAL") {
-            return NextResponse.json({ error: "سفارشی با این شناسه یافت نشد." }, { status: 404 });
-        }
-        if (order.refId) {
-            return NextResponse.json({ success: true, refId: order.refId, orderNumber: order.orderNumber });
-        }
-        if (status !== "OK") {
-            return NextResponse.json({ error: "درگاه پرداخت موفقی گزارش نکرد." }, { status: 400 });
-        }
-
-        const payment = await zarinpal.verify({ amount: order.totalAmount, authority });
-        if (!payment.success || !payment.refId) {
-            return NextResponse.json({ error: "پرداخت مورد تایید بانک قرار نگرفت." }, { status: 400 });
-        }
-
-        const refId = payment.refId;
-        const recordedRef = await db.$transaction(async (tx) => {
-            // The receipt is the payment marker, including after fulfillment status changes.
-            const claimed = await tx.order.updateMany({
-                where: { id: order.id, refId: null },
-                data: { refId, paidAt: new Date() },
-            });
-            if (!claimed.count) {
-                const recorded = await tx.order.findUniqueOrThrow({ where: { id: order.id } });
-                return recorded.refId;
-            }
-
-            // A late confirmed payment can recover a locally expired order.
-            await tx.order.updateMany({
-                where: { id: order.id, status: { in: ["PENDING", "CANCELLED"] } },
-                data: { status: "PAID" },
-            });
-            for (const item of order.items) {
-                await tx.variant.update({
-                    where: { id: item.variantId },
-                    data: { stockCount: { decrement: item.quantity } },
-                });
-            }
-            return refId;
-        });
-
-        return NextResponse.json({ success: true, refId: recordedRef, orderNumber: order.orderNumber });
-    } catch {
-        console.error("Payment verification failed");
-        return NextResponse.json({ error: "خطای سرور در تایید پرداخت." }, { status: 500 });
+export async function POST(request: Request) {
+    const origin = paymentOrigin();
+    if (!origin || !allowsPaymentMutation(request, origin)) return paymentJson({ error: "درخواست نامعتبر است." }, 403);
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return paymentJson({ error: "ابتدا وارد حساب شوید." }, 401);
+    const input = previousRequest.safeParse(await readPaymentJson(request, 1024));
+    if (!input.success) return paymentJson({ error: "درخواست نامعتبر است." }, 400);
+    if (!await consumeRateLimit("payment-status:" + session.user.id, 12, 60_000)) {
+        return paymentJson({ error: "کمی بعد دوباره بررسی کنید." }, 429, 60);
     }
+
+    const order = await db.order.findFirst({
+        where: { authority: input.data.authority, userId: session.user.id, paymentGateway: "ZARINPAL" },
+        select: paymentOrderSelect,
+    });
+    if (!order) return paymentJson({ error: "وضعیت این پرداخت در حساب شما در دسترس نیست." }, 404);
+    await checkOrderPayment(order).catch(() => console.error("Payment verification failed"));
+    const receipt = await db.order.findUnique({ where: { id: order.id }, select: { refId: true, orderNumber: true } });
+    return receipt?.refId
+        ? paymentJson({ success: true, ...receipt })
+        : paymentJson({ success: false, error: "تأیید پرداخت هنوز ثبت نشده است. وضعیت سفارش را دوباره بررسی کنید." }, 202);
 }

@@ -14,7 +14,7 @@
 | `/articles`, `/articles/[slug]` | [Listing](../../src/app/articles/page.tsx), [details](../../src/app/articles/%5Bslug%5D/page.tsx) |
 | `/explore/[slug]` | [Programmatic landing page](../../src/app/explore/%5Bslug%5D/page.tsx) |
 | `/login`, `/cart` | [Login](../../src/app/login/page.tsx), [cart](../../src/app/cart/page.tsx) |
-| `/payment/verify` | [Gateway return page](../../src/app/payment/verify/page.tsx) |
+| `/payment/verify`, `/payment/result` | [Server gateway return](../../src/app/payment/verify/route.ts) and [owner-only result](../../src/app/payment/result/page.tsx) |
 | `/sitemap.xml`, `/robots.txt` | [Sitemap](../../src/app/sitemap.ts), [robots](../../src/app/robots.ts) |
 
 The [root layout](../../src/app/layout.tsx) is shared. The [proxy](../../src/proxy.ts) guards dashboard, checkout and admin pages. HTTP handlers live under `src/app/api/`; uploaded-file reads have their own `/uploads/[filename]` route.

@@ -10,8 +10,8 @@ One Next.js App Router application hosts storefront, customer dashboard, admin U
 
 ### Checkout and payment
 1. [Checkout page](../../src/app/checkout/page.tsx) checks the session and renders [CheckoutForm](../../src/app/checkout/CheckoutForm.tsx).
-2. The form posts cart and shipping data and a request ID to [checkout API](../../src/app/api/checkout/route.ts). The server validates quantities, calculates the amount from database prices and creates the order before initiating payment. A retry with the same request ID reuses the stored payment redirect when available.
-3. Zarinpal returns to [payment verify page](../../src/app/payment/verify/page.tsx), which posts authority and status to [verify API](../../src/app/api/payment/verify/route.ts). The handler verifies the saved amount with the gateway, claims the receipt atomically and applies the stock update once. The [stale-order endpoint](../../src/app/api/cron/cancel-orders/route.ts) expires unpaid pending orders.
+2. The form posts the cart, shipping data, the displayed total, and a request ID to the [checkout API](../../src/app/api/checkout/route.ts). The server quotes the cart from current prices and asks the customer to confirm a changed total. It locks the affected variants when reserving finite inventory and persists the order before asking Zarinpal for a payment. A duplicate request reuses the same active attempt.
+3. Zarinpal returns to the server at [/payment/verify](../../src/app/payment/verify/route.ts). It verifies against the stored amount and sends a 303 to the [result page](../../src/app/payment/result/page.tsx). Only the owner can read the receipt. The [maintenance endpoint](../../src/app/api/cron/cancel-orders/route.ts) expires holds and verifies pending or recently expired payments even if the customer never returned.
 
 ### Metadata and discovery
 - [Shared SEO settings](../../src/lib/seo.ts) use `https://matinhomee.ir` for metadata, sitemap and crawler references. Product and article details emit absolute Open Graph and JSON-LD URLs. Public catalog and article pages use self-canonical pagination; product search results use `noindex, follow`.
@@ -24,9 +24,7 @@ App Router pages compose server reads and client UI. Route handlers return JSON 
 The homepage [caches magazine cards and confirmed-sales ranking IDs](../../src/lib/home-content.ts). [Category navigation](../../src/lib/store-categories.ts) and magazine data use five-minute revalidation with invalidation on the associated admin mutations. Ranking IDs revalidate after one minute. Product cards and quick-buy options query current catalog data. The homepage HTML remains request-rendered.
 
 ## Known architecture risks
-Payment receipt (`Order.refId`) is the persisted marker for bank acceptance. Fulfillment can advance separately after a receipt is recorded. A verified payment can recover a locally expired order. Sourced-to-order fulfillment continues without an inventory reservation or a new stock floor.
-
-Checkout crosses database and gateway boundaries, while inventory changes at verification time. Review retries and concurrent order transitions together. Sitemap and Explore share active-variant and taxonomy rules. See [Concerns](CONCERNS.md).
+Payment receipt (`Order.refId`) is the marker for bank acceptance. An active finite-stock hold is the quantity on an order item until the order is paid, cancelled or past its deadline. PostgreSQL row locks coordinate availability at checkout and settlement. A late confirmation without enough free inventory keeps its receipt and needs administrator review before shipping. Sourced-to-order items remain orderable with zero stock and consume recorded stock only when it is available after other orders' holds. See [Payment hardening](PAYMENT-HARDENING.md) and [Concerns](CONCERNS.md).
 
 ## Evidence
 - Linked handlers above, [database client](../../src/lib/db.ts), [schema](../../prisma/schema.prisma), [product detail](../../src/app/products/%5Bslug%5D/page.tsx), [article detail](../../src/app/articles/%5Bslug%5D/page.tsx), [category detail](../../src/app/category/%5Bslug%5D/page.tsx), [explore](../../src/app/explore/%5Bslug%5D/page.tsx).

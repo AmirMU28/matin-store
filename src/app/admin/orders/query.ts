@@ -14,6 +14,7 @@ export function getOrderQuery(query: OrderQuery, now: Date) {
     const where: Prisma.OrderWhereInput = {
         status: ready ? { in: ["PAID", "PROCESSING"] } : paid ? { in: ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"] } : status,
         refId: ready || paid ? { not: null } : undefined,
+        inventoryReviewRequired: ready ? false : undefined,
         createdAt: paid ? undefined : range,
         AND: paid && range ? [{ OR: [{ paidAt: range }, { paidAt: null, createdAt: range }] }] : undefined,
         OR: q ? [
