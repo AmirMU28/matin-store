@@ -45,8 +45,8 @@ export default function Footer() {
                         <h3 className="font-bold text-foreground text-base">دسترسی سریع</h3>
                         <ul className="space-y-2 text-sm text-foreground/70">
                             <li><Link href="/products" aria-label="باز کردن صفحه همه محصولات" title="باز کردن صفحه همه محصولات" className="hover:text-primary transition-colors">همه محصولات</Link></li>
-                            <li><Link href="/products?search=روتختی" aria-label="باز کردن صفحه روتختی و کاور" title="باز کردن صفحه روتختی و کاور" className="hover:text-primary transition-colors">روتختی و کاور</Link></li>
-                            <li><Link href="/products?search=بالش" aria-label="باز کردن صفحه بالش طبی" title="باز کردن صفحه بالش طبی" className="hover:text-primary transition-colors">بالش طبی</Link></li>
+                            <li><Link href="/category/روتختی-و-کاور" aria-label="باز کردن صفحه روتختی و کاور" title="باز کردن صفحه روتختی و کاور" className="hover:text-primary transition-colors">روتختی و کاور</Link></li>
+                            <li><Link href="/category/بالش-طبی" aria-label="باز کردن صفحه بالش طبی" title="باز کردن صفحه بالش طبی" className="hover:text-primary transition-colors">بالش طبی</Link></li>
                             <li><Link href="/about" aria-label="باز کردن صفحه درباره ما" title="باز کردن صفحه درباره ما" className="hover:text-primary transition-colors">درباره ما</Link></li>
                         </ul>
                     </div>

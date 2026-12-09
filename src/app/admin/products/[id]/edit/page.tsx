@@ -5,12 +5,13 @@ import { revalidatePath, updateTag } from "next/cache";
 import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Package, DollarSign, Layers, FileText, ArrowRight, Image as ImageIcon, Percent } from "lucide-react";
+import { ArrowRight, Image as ImageIcon, Percent } from "lucide-react";
 import Link from "next/link";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { saveUploadedImage } from "@/lib/upload-image";
+import { InvalidImage, saveUploadedImage } from "@/lib/upload-image";
+import { fallbackImage } from "@/lib/seo";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,7 +21,7 @@ export default async function EditProductPage({ params }: Props) {
 
     const product = await db.product.findUnique({
         where: { id: productId },
-        include: { images: true }
+        include: { images: { orderBy: [{ isMain: "desc" }, { id: "asc" }] } }
     });
 
     if (!product) redirect("/admin/products");
@@ -87,24 +88,29 @@ export default async function EditProductPage({ params }: Props) {
             throw new Error("دسترسی غیرمجاز!");
         }
 
-        const imageFile = formData.get("image") as File;
-        if (imageFile && imageFile.size > 0) {
-            const safeUrl = await saveUploadedImage(imageFile);
-
-            await db.productImage.create({
-                data: {
-                    url: safeUrl,
-                    isMain: true, // اگر شرط خاصی برای isMain داشتی اینجا بنویس
-                    productId
-                }
-            });
-
-            // ۶. رفرش کردن صفحه برای نمایش عکس جدید
-            revalidatePath(`/admin/products/${productId}/edit`);
-            revalidatePath(`/products/${productSlug}`);
-            return { text: "تصویر اضافه شد." };
+        const imageFile = formData.get("image");
+        if (!(imageFile instanceof File) || imageFile.size === 0) {
+            return { text: "ابتدا یک تصویر انتخاب کنید.", error: true };
         }
-        return { text: "ابتدا یک تصویر انتخاب کنید.", error: true };
+
+        let url: string;
+        try {
+            url = await saveUploadedImage(imageFile);
+        } catch (error) {
+            if (error instanceof InvalidImage) return { text: error.message, error: true };
+            throw error;
+        }
+
+        const replacedPlaceholder = await db.productImage.updateMany({
+            where: { productId, isMain: true, url: { in: [fallbackImage, "/images/matin-logo.png"] } },
+            data: { url },
+        });
+        if (!replacedPlaceholder.count) {
+            await db.productImage.create({ data: { url, productId } });
+        }
+        revalidatePath(`/admin/products/${productId}/edit`);
+        revalidatePath(`/products/${productSlug}`);
+        return { text: "تصویر اضافه شد." };
     }
 
 
@@ -188,7 +194,9 @@ export default async function EditProductPage({ params }: Props) {
                         </div>
 
                         <AdminActionForm action={addImage} label="افزودن تصویر" fieldsClassName="grid gap-3" className="pt-4 border-t space-y-3">
-                            <Input name="image" type="file" accept="image/*" required className="text-xs file:bg-primary/10 file:text-primary file:rounded-lg file:border-0 file:px-3 file:py-1" />
+                            <label htmlFor="gallery-image" className="text-sm font-bold">تصویر گالری</label>
+                            <Input id="gallery-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="gallery-photo-formats" required className="text-xs file:bg-primary/10 file:text-primary file:rounded-lg file:border-0 file:px-3 file:py-1" />
+                            <p id="gallery-photo-formats" className="text-xs text-foreground/65">JPG، PNG، WebP یا GIF تا ۵ مگابایت.</p>
 
                         </AdminActionForm>
                     </div>
