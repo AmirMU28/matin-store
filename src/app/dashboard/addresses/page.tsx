@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import Link from "next/link";
-import { MapPin, Plus, Edit, Trash2, CheckCircle2 } from "lucide-react";
+import { MapPin, Plus, Edit, CheckCircle2 } from "lucide-react";
 import DeleteAddressButton from "./DeleteAddressButton"; // در قدم بعدی می‌سازیم
 
 export default async function AddressesPage() {

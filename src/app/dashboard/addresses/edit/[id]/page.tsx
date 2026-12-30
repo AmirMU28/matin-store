@@ -36,7 +36,7 @@ export default function EditAddressPage() {
                     fullAddress: data.address.fullAddress,
                     isDefault: data.address.isDefault
                 });
-            } catch (err: any) {
+            } catch {
                 setError("خطا در دریافت اطلاعات آدرس.");
             } finally {
                 setIsFetching(false);
@@ -68,8 +68,8 @@ export default function EditAddressPage() {
 
             router.push("/dashboard/addresses");
             router.refresh();
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "خطا در ویرایش آدرس");
         } finally {
             setIsLoading(false);
         }

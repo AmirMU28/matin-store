@@ -24,7 +24,7 @@ export async function GET(req: Request) {
         });
 
         return NextResponse.json({ isWished: !!wishlistItem });
-    } catch (error) {
+    } catch {
         return NextResponse.json({ isWished: false });
     }
 }

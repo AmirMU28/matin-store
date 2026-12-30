@@ -6,16 +6,19 @@ import VariantSelector from "@/components/storefront/VariantSelector";
 import { cache } from "react";
 import Link from "next/link";
 import { productOptions } from "@/lib/catalog-card";
-import { defaultProductVariant, discountedPrice } from "@/lib/product-pricing";
-import { saleQuantityLimit } from "@/lib/sale-quantity";
-import { breadcrumbSchema, decodeRouteSlug, detailPath, imageUrl, pageMetadata, serializeJsonLd, siteName, siteUrl } from "@/lib/seo";
+import { storefrontStock } from "@/lib/storefront-stock";
+import { discountedPrice } from "@/lib/product-pricing";
+import { optionLabel, variantPath } from "@/lib/variant-pages";
+import { approvedVariant, representative, variantPhoto } from "@/lib/variant-index";
+import { productSchema } from "@/lib/variant-schema";
+import { breadcrumbSchema, decodeRouteSlug, detailPath, pageMetadata, serializeJsonLd, siteUrl } from "@/lib/seo";
 import ProductReviews from "@/components/storefront/ProductReviews";
 
 type Props = {
-    params: Promise<{ slug: string }>;
+    params: Promise<{ slug: string; variantId?: string }>;
 };
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 // تابع کمکی برای پاک کردن تگ‌های HTML از توضیحات
 const stripHtml = (html: string) => html.replace(/<[^>]*>?/gm, '');
@@ -29,47 +32,42 @@ const getProduct = cache(async (slug: string) => {
         images: { orderBy: [{ isMain: "desc" as const }, { id: "asc" as const }], select: { id: true, url: true, isMain: true } },
     };
     const lookup = (key: string) => db.product.findUnique({ where: { slug: key, isArchived: false }, select });
-    return await lookup(slug) ?? (decoded === slug ? null : lookup(decoded));
+    const product = await lookup(slug) ?? (decoded === slug ? null : await lookup(decoded));
+    return product && storefrontStock(product);
 });
 
-export async function generateMetadata({ params }: Props) {
-    const product = await getProduct((await params).slug);
+async function resolvePage(params: Props["params"]) {
+    const { slug, variantId } = await params;
+    const product = await getProduct(slug);
     if (!product) notFound();
-    return pageMetadata({
-        title: `${product.name} | متین هوم`,
-        description: stripHtml(product.description || "").trim().slice(0, 155) || `جزئیات، قیمت و تنوع‌های ${product.name} در متین هوم.`,
-        path: detailPath("products", product.slug),
-        image: product.images[0]?.url,
-    });
+    const variants = product.variants.filter(v => v.isActive);
+    const selected = variantId ? variants.find(v => v.id === variantId) : undefined;
+    if (variantId !== undefined && !selected) notFound();
+    const parent = detailPath("products", product.slug);
+    const path = selected ? variantPath(product.slug, selected.id) : parent;
+    const label = selected && (optionLabel(selected) || selected.sku);
+    const title = label ? product.name.trim() + " — " + label : product.name;
+    const approval = selected && approvedVariant(product, selected);
+    const photo = selected && variantPhoto(product, selected);
+    return { product, variants, selected, title, parent, path, approval, photo };
+}
+
+export async function generateMetadata({ params }: Props) {
+    const { product, selected, title, parent, path, approval, photo } = await resolvePage(params);
+    const target = selected && representative(product, selected);
+    const description = approval?.buyingGuide || (selected ? `قیمت و وضعیت سفارش ${title}، کد ${selected.sku} در متین هوم.`
+        : stripHtml(product.description || "").trim() || `جزئیات، قیمت و تنوع‌های ${product.name} در متین هوم.`);
+    return {
+        ...pageMetadata({ title: title + " | متین هوم", description: description.slice(0, 155), path, image: photo ?? product.images[0]?.url }),
+        alternates: { canonical: siteUrl(target ? variantPath(product.slug, target.id) : parent) },
+    };
 }
 
 export default async function ProductDetailPage({ params }: Props) {
-    const product = await getProduct((await params).slug);
-    if (!product) notFound();
-
-    const path = detailPath("products", product.slug);
+    const { product, variants, selected, title, parent, path, approval, photo } = await resolvePage(params);
+    const gallery = photo ? product.images.map(image => ({ ...image, isMain: image.url === photo })) : product.images;
     const categoryPath = detailPath("category", product.category.slug);
-    const variants = product.variants.filter(({ isActive }) => isActive);
-    const selected = defaultProductVariant(variants);
-    const price = discountedPrice(selected?.price ?? product.basePrice, selected?.discountPercent ?? 0, product.discountPercent);
-    const stock = saleQuantityLimit(product.availability, selected?.stockCount ?? product.stock);
-    const showsOffer = product.availability !== "UNAVAILABLE" && (product.variants.length === 0 || variants.length > 0) && price > 0;
-    const jsonLd = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        name: product.name,
-        image: (product.images.length ? product.images.map(({ url }) => url) : [null]).map((url) => siteUrl(imageUrl(url))),
-        description: stripHtml(product.description || "").trim() || product.name,
-        ...(selected ? { sku: selected.sku } : {}),
-        ...(showsOffer ? { offers: {
-            "@type": "Offer",
-            url: siteUrl(path),
-            priceCurrency: "IRR",
-            price: price * 10,
-            availability: product.availability === "SOURCED" ? "https://schema.org/BackOrder" : stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            seller: { "@type": "Organization", name: siteName },
-        } } : {}),
-    };
+    const jsonLd = productSchema(product, selected, stripHtml(product.description || "").trim() || product.name);
 
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
@@ -83,17 +81,20 @@ export default async function ProductDetailPage({ params }: Props) {
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema([
                 { title: "دسته‌بندی‌ها", path: "/categories" },
                 { title: product.category.name, path: categoryPath },
-                { title: product.name, path },
+                { title: product.name, path: parent },
+                ...(selected ? [{ title, path }] : []),
             ])) }} />
             <Link href={categoryPath} className="mb-4 inline-block text-sm underline">{product.category.name}</Link>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            {selected && <Link prefetch={false} href={parent} className="ms-4 text-sm underline">همهٔ تنوع‌های {product.name}</Link>}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 [&>*]:min-w-0">
                 <div className="space-y-4">
-                    <ImageGallery images={product.images} productName={product.name} />
+                    <ImageGallery key={photo ?? parent} images={gallery} productName={photo ? title : product.name} />
                 </div>
 
                 <div className="space-y-8">
                     <div>
-                        <h1 className="text-3xl font-black text-foreground">{product.name}</h1>
+                        <h1 className="text-3xl font-black text-foreground">{title}</h1>
+                        {approval && <p className="mt-4 leading-relaxed">{approval.buyingGuide}</p>}
                         <div
                             className="text-sm text-foreground/60 mt-4 leading-relaxed whitespace-pre-wrap prose max-w-none"
                             dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description || "") }}
@@ -101,7 +102,23 @@ export default async function ProductDetailPage({ params }: Props) {
                     </div>
 
                     <div className="bg-card p-6 rounded-3xl border border-border/50 shadow-sm">
-                        <VariantSelector key={product.id} product={product} />
+                        <VariantSelector detail variantId={selected?.id} product={product} />
+                        {variants.length > 0 && (
+                            <details className="mt-5 text-sm">
+                                <summary className="cursor-pointer">مشاهدهٔ همهٔ کدهای کالا ({variants.length})</summary>
+                                <ul className="mt-3 space-y-3">
+                                    {variants.map(v => (
+                                        <li key={v.id}>
+                                            <a href={variantPath(product.slug, v.id)}
+                                                aria-current={v.id === selected?.id ? "page" : undefined}
+                                                className="block break-words underline underline-offset-4">
+                                                {optionLabel(v)} <bdi>{v.sku}</bdi> — {discountedPrice(v.price, v.discountPercent, product.discountPercent).toLocaleString("fa-IR")} تومان
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </details>
+                        )}
                     </div>
 
                     <div className="border-t border-border/50 pt-6">

@@ -130,7 +130,11 @@ export async function prepareCheckout(userId: string, input: Checkout, sandbox: 
             const quantity = resolved.get(variant.id)!;
             const free = variant.stockCount - (held.get(variant.id) ?? 0);
             if (saleQuantityLimit(product.availability, free) < quantity) {
-                throw new RejectedQuote({ kind: "invalid", message: `موجودی آزاد «${product.name}» برای این تعداد کافی نیست.` });
+                const reserved = product.availability === "AVAILABLE" && variant.stockCount >= quantity;
+                const message = reserved
+                    ? `«${product.name}» برای این تعداد موقتاً رزرو شده است. اگر پرداخت تکمیل نشود، با پایان مهلت ۱۵ دقیقه‌ای رزرو آزاد می‌شود. کمی بعد دوباره تلاش کنید.`
+                    : `موجودی «${product.name}» برای این تعداد کافی نیست. تعداد یا تنوع کالا را در سبد خرید بررسی کنید.`;
+                throw new RejectedQuote({ kind: "invalid", message });
             }
             const price = discountedPrice(variant.price, variant.discountPercent, product.discountPercent);
             total += price * quantity;

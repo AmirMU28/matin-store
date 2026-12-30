@@ -31,7 +31,7 @@ export default function ShareButton({ title, text }: ShareButtonProps) {
                 await navigator.clipboard.writeText(currentUrl);
                 setIsCopied(true);
                 setTimeout(() => setIsCopied(false), 2000); // بعد از ۲ ثانیه برگرد به حالت اول
-            } catch (error) {
+            } catch {
                 alert("مرورگر شما از کپی خودکار پشتیبانی نمی‌کند.");
             }
         }

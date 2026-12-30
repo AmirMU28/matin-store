@@ -14,7 +14,18 @@ npm run dev
 Configure an isolated PostgreSQL instance and `DATABASE_URL` for database-backed checks. Apply checked-in migrations to that database using `npx prisma migrate deploy` before exercising flows. Dev normally serves localhost:3000. Docker uses its own dependency install and build steps.
 
 ## Test layout
-No first-party automated test files or npm `test` script were identified in the checkout. [TODO] External test suites, if any.
+Run `npx tsc --noEmit` and the scripts below individually. Use a separate, disposable, migrated PostgreSQL database for each suite. These scripts write fixtures. Set `DATABASE_URL` explicitly in every shell, including the server shell.
+
+| Database | Command | Server |
+|---|---|---|
+| matin_payment_fixture | `node tests/checkout.integration.mjs` | Starts its own local Next server on 3118 and a simulated gateway |
+| matin_search | `node --experimental-strip-types tests/product-search.integration.mjs` | None |
+| matin_variants | `node tests/variant-pages.integration.mjs` | 127.0.0.1 port 43138 |
+| matin_pilot_qa | `node tests/variant-pilot.integration.mjs` | 127.0.0.1 port 43139 |
+
+Run checkout sequentially with `$env:TZ='Asia/Tehran'` and `$env:PGOPTIONS='-c timezone=Asia/Tehran'`, then repeat with both set to use UTC in a fresh shell. Fixture deadlines must use UTC for timestamp columns without time zones.
+
+Both variant suites check for the exact URL `postgresql://postgres@127.0.0.1:55439/<database>` using the respective database name above. Build once with a local database, copy public and .next/static into the corresponding paths under .next/standalone, then run `node .next/standalone/server.js` with HOSTNAME set to 127.0.0.1, the listed PORT, matching NEXTAUTH_URL and a temporary NEXTAUTH_SECRET. Stop the test server after each suite.
 
 ## Test scope matrix
 

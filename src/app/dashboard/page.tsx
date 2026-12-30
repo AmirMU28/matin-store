@@ -3,18 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import ProfileForm from "./ProfileForm";
 import { LayoutDashboard, ShoppingBag, MapPin, User, LogOut, PackageCheck } from "lucide-react";
-
-// ترجمه وضعیت‌های دیتابیس به فارسی
-const statusMap: Record<string, string> = {
-    PENDING: "در انتظار پرداخت",
-    PAID: "پرداخت شده",
-    PROCESSING: "در حال پردازش",
-    SHIPPED: "ارسال شده",
-    DELIVERED: "تحویل شده",
-    CANCELLED: "لغو شده",
-};
 
 export default async function DashboardPage() {
     const session = await getServerSession(authOptions);
@@ -55,18 +44,18 @@ export default async function DashboardPage() {
                         <LayoutDashboard className="w-4 h-4" />
                         خلاصه وضعیت
                     </a>
-                    <a href="/dashboard/orders" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                    <Link prefetch={false} href="/dashboard/orders" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
                         <ShoppingBag className="w-4 h-4" />
                         سفارش‌ها
-                    </a>
-                    <a href="/dashboard/addresses" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                    </Link>
+                    <Link prefetch={false} href="/dashboard/addresses" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
                         <MapPin className="w-4 h-4" />
                         آدرس‌ها
-                    </a>
-                    <a href="/dashboard/profile" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
+                    </Link>
+                    <Link prefetch={false} href="/dashboard/profile" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/60 text-foreground/80 hover:bg-secondary/20 font-medium text-sm whitespace-nowrap snap-start border border-border/50 shadow-sm">
                         <User className="w-4 h-4" />
                         حساب کاربری
-                    </a>
+                    </Link>
                     <Link href="/api/auth/signout?callbackUrl=/" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-destructive/10 text-destructive font-medium text-sm whitespace-nowrap snap-start border border-destructive/20">
                         <LogOut className="w-4 h-4" />
                         خروج
@@ -94,18 +83,18 @@ export default async function DashboardPage() {
                                 <LayoutDashboard className="w-5 h-5 ml-3" />
                                 خلاصه وضعیت
                             </a>
-                            <a href="/dashboard/orders" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                            <Link prefetch={false} href="/dashboard/orders" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
                                 <ShoppingBag className="w-5 h-5 ml-3" />
                                 سفارش‌های من
-                            </a>
-                            <a href="/dashboard/addresses" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                            </Link>
+                            <Link prefetch={false} href="/dashboard/addresses" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
                                 <MapPin className="w-5 h-5 ml-3" />
                                 آدرس‌های من
-                            </a>
-                            <a href="/dashboard/profile" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
+                            </Link>
+                            <Link prefetch={false} href="/dashboard/profile" className="flex items-center p-3 rounded-2xl text-foreground/70 hover:bg-secondary/10 hover:text-foreground font-medium text-sm transition-colors">
                                 <User className="w-5 h-5 ml-3" />
                                 اطلاعات حساب
-                            </a>
+                            </Link>
                         </nav>
 
                         <div className="pt-4 mt-4 border-t border-border/50">

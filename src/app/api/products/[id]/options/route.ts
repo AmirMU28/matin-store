@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { catalogId } from "@/lib/catalog-validation";
 import { productOptions } from "@/lib/catalog-card";
+import { storefrontStock } from "@/lib/storefront-stock";
 import { db } from "@/lib/db";
 import { getExploreScope } from "@/lib/explore";
 import { measureStorefront } from "@/lib/storefront-timing";
@@ -23,5 +24,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }));
 
     if (!product) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-    return Response.json(product, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(await storefrontStock(product), { headers: { "Cache-Control": "no-store" } });
 }

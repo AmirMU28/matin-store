@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { Reply, ExternalLink, ShieldCheck, User, Star } from "lucide-react";
+import { Reply, ExternalLink, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
 import AdminActionForm from "@/components/admin/AdminActionForm";
 

@@ -36,10 +36,11 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
     };
 
     // اگر به هر دلیلی وضعیتی بود که در لیست بالا نبود، سیستم کرش نکند و یک وضعیت پیش‌فرض نشان دهد
-    const currentStatus = statusConfig[order.status] || statusConfig["PENDING"];
+    const expired = order.status === "PENDING" && checkoutDeadline(order) <= new Date();
+    const currentStatus = expired ? statusConfig.CANCELLED : statusConfig[order.status] || statusConfig.PENDING;
     const StatusIcon = currentStatus.icon;
     const pendingPayment = !order.refId && order.paymentGateway === "ZARINPAL" && isPaymentAuthority(order.authority);
-    const canContinue = pendingPayment && order.status === "PENDING" && checkoutDeadline(order) > new Date();
+    const canContinue = pendingPayment && order.status === "PENDING" && !expired;
     const gateway = canContinue ? gatewayConfig(order.paymentSandbox) : null;
     const payLink = gateway && order.authority ? paymentUrl(gateway, order.authority) : null;
 
@@ -65,7 +66,7 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
                     </div>
                     <div className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm ${currentStatus.bg} ${currentStatus.color}`}>
                         <StatusIcon className="w-5 h-5" />
-                        {currentStatus.text}
+                        {expired ? "مهلت پرداخت پایان یافته" : currentStatus.text}
                     </div>
                 </div>
 
@@ -77,7 +78,7 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
                     {pendingPayment && <form action={refreshPayment.bind(null, order.id)}>
                         <button className="rounded-xl border border-border px-4 py-2 text-sm font-bold">بررسی نتیجهٔ پرداخت</button>
                     </form>}
-                    {order.status === "PENDING" && <form action={cancelPendingPayment.bind(null, order.id)}>
+                    {order.status === "PENDING" && !expired && <form action={cancelPendingPayment.bind(null, order.id)}>
                         <button className="rounded-xl border border-border px-4 py-2 text-sm font-bold">لغو سفارش پرداخت‌نشده</button>
                     </form>}
                 </div>}

@@ -37,7 +37,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
                 setMessage({ type: "success", text: "نام شما با موفقیت ذخیره شد." });
                 router.refresh();
             }
-        } catch (error) {
+        } catch {
             setMessage({ type: "error", text: "خطا در ارتباط با سرور." });
         } finally {
             setIsLoading(false);

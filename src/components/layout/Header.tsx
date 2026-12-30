@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import Link from "next/link";
 import { detailPath } from "@/lib/seo";
 import { usePathname, useRouter } from "next/navigation";
@@ -17,7 +18,7 @@ interface Category {
 }
 
 export default function Header() {
-    const [isMounted, setIsMounted] = useState(false);
+    const isMounted = useHydrated();
     const [isMobileCategoriesOpen, setIsMobileCategoriesOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [categories, setCategories] = useState<Category[]>([]);
@@ -33,7 +34,6 @@ export default function Header() {
     const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
 
     useEffect(() => {
-        setIsMounted(true);
         if (hidden) return;
         const fetchCategories = async () => {
             try {

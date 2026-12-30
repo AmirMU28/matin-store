@@ -14,7 +14,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
 
         if (!address) return NextResponse.json({ error: "آدرس یافت نشد" }, { status: 404 });
         return NextResponse.json({ success: true, address });
-    } catch (error) {
+    } catch {
         return NextResponse.json({ error: "خطای سرور" }, { status: 500 });
     }
 }
@@ -41,7 +41,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
         });
 
         return NextResponse.json({ success: true, address: updatedAddress });
-    } catch (error) {
+    } catch {
         return NextResponse.json({ error: "خطا در ویرایش آدرس" }, { status: 500 });
     }
 }
@@ -59,7 +59,7 @@ export async function DELETE(req: Request, context: { params: Promise<{ id: stri
         });
 
         return NextResponse.json({ success: true });
-    } catch (error) {
+    } catch {
         return NextResponse.json({ error: "خطا در حذف آدرس" }, { status: 500 });
     }
 }

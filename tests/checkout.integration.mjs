@@ -19,6 +19,14 @@ const sessionSecret = randomBytes(32).toString("hex");
 const cronSecret = randomBytes(32).toString("hex");
 const merchant = "00000000-0000-0000-0000-000000000000";
 const attempts = new Map();
+const fixtureErrors = [];
+// A maintenance run can revisit unpaid attempts from preceding fixture runs.
+// Recognize only those already present before this gateway started.
+const previousAuthorities = new Set((await db.query(`
+    SELECT authority FROM "Order"
+    WHERE "paymentSandbox" = true AND authority IS NOT NULL AND "refId" IS NULL
+      AND "paymentCheckAfter" IS NOT NULL
+`)).rows.map(row => row.authority));
 let attemptsRequested = 0;
 const referencePrefix = Date.now().toString();
 let rejectNext = false;
@@ -41,6 +49,10 @@ const fixture = createServer(async (request, response) => {
             attempts.set(authority, { amount: data.amount, reference: referencePrefix + attemptsRequested, paid: false, verifications: 0 });
             response.end(JSON.stringify({ data: { code: 100, authority } }));
         } else if (request.url === "/pg/v4/payment/verify.json") {
+            if (previousAuthorities.has(data.authority)) {
+                response.end(JSON.stringify({ errors: { code: -51 } }));
+                return;
+            }
             const payment = attempts.get(data.authority);
             assert.equal(data.amount, payment?.amount, "Verify uses the original amount in rials");
             if (payment.paid) {
@@ -53,6 +65,7 @@ const fixture = createServer(async (request, response) => {
             response.writeHead(404).end();
         }
     } catch (error) {
+        fixtureErrors.push(error);
         console.error("Gateway fixture assertion failed", error.message);
         response.writeHead(500).end();
     }
@@ -114,6 +127,15 @@ async function get(path, identity) {
 async function order(id) {
     return (await db.query('SELECT * FROM "Order" WHERE id = $1', [id])).rows[0];
 }
+// Prisma stores UTC in timestamp(3) columns. A direct cast of now() uses the session zone.
+async function expireReservation(id) {
+    const result = await db.query(`
+        UPDATE "Order" SET "paymentExpiresAt" = (now() AT TIME ZONE 'UTC') - INTERVAL '1 minute'
+        WHERE id = $1 AND status = 'PENDING' AND "paymentSandbox" = true
+        RETURNING "paymentExpiresAt" < (now() AT TIME ZONE 'UTC') AS expired
+    `, [id]);
+    assert.equal(result.rows[0]?.expired, true);
+}
 async function stock(id) {
     return (await db.query('SELECT "stockCount" FROM "Variant" WHERE id = $1', [sku(id)])).rows[0].stockCount;
 }
@@ -155,7 +177,10 @@ try {
 
     rejectNext = true;
     assert.equal((await start(initial, owner)).status, 502);
-    assert.equal((await start(input(sku(finite), 2), other)).status, 409);
+    const held = await start(input(sku(finite), 2), other);
+    assert.equal(held.status, 409);
+    assert.match(held.error, /رزرو/);
+    assert.equal(attemptsRequested, 1);
     const simultaneous = await Promise.all([start(initial, owner), start({ ...initial, requestId: randomUUID() }, owner)]);
     const existing = simultaneous.find((result) => result.status === 200);
     assert.ok(existing, JSON.stringify(simultaneous));
@@ -182,7 +207,21 @@ try {
     console.log("✓ Server return, one settlement, receipt privacy, and clean result URL");
 
     const expired = await openPayment(input(sku(late)), owner);
-    await db.query('UPDATE "Order" SET "paymentExpiresAt" = now() - INTERVAL \'1 minute\' WHERE id = $1', [expired.id]);
+    const options = async id => (await fetch(origin + "/api/products/" + id + "/options")).json();
+    const reserved = (await options(late)).variants[0];
+    assert.equal(reserved.stockCount, 0);
+    assert.equal(reserved.temporarilyReserved, true);
+    assert.match(await get("/products/" + late + "/v/" + sku(late), other), /رزرو موقت/);
+    assert.equal(await stock(late), 1);
+    const deadline = await db.query(`
+        SELECT EXTRACT(EPOCH FROM ("paymentExpiresAt" - "paymentRequestedAt"))::int AS seconds
+        FROM "Order" WHERE id = $1
+    `, [expired.id]);
+    assert.equal(deadline.rows[0].seconds, 900);
+    await expireReservation(expired.id);
+    assert.equal((await options(late)).variants[0].stockCount, 1);
+    assert.doesNotMatch(await get("/products/" + late + "/v/" + sku(late), other), /رزرو موقت/);
+    assert.match(await get("/dashboard/orders/" + expired.id, owner), /مهلت پرداخت پایان یافته/);
     const newer = await openPayment(input(sku(late)), other);
     attempts.get(newer.authority).paid = true;
     await callback(newer, other);
@@ -192,13 +231,18 @@ try {
     assert.equal(review.status, "PAID");
     assert.equal(review.inventoryReviewRequired, true);
     assert.equal(await stock(late), 0);
+    const sold = await start(input(sku(late)), other);
+    assert.equal(sold.status, 409);
+    assert.doesNotMatch(sold.error, /رزرو/);
     assert.doesNotMatch(await get("/admin/orders?queue=ready", admin), new RegExp(review.orderNumber));
     assert.match(await get("/admin/orders/" + expired.id, admin), /تخصیص موجودی/);
     console.log("✓ Late payment saves the receipt without allowing shipment of missing stock");
 
     const noReturn = await openPayment(input(sku(sourced), 3), owner);
+    assert.match(await get("/products/" + sourced, other), /قابل تهیه از بازار/);
     attempts.get(noReturn.authority).paid = true;
-    await db.query('UPDATE "Order" SET "paymentCheckAfter" = now() - INTERVAL \'1 second\' WHERE id = $1', [noReturn.id]);
+    await db.query(`UPDATE "Order" SET "paymentCheckAfter" = (now() AT TIME ZONE 'UTC') - INTERVAL '1 second'
+        WHERE id = $1 AND "paymentSandbox" = true`, [noReturn.id]);
     assert.equal((await maintain("invalid")).status, 401);
     const cron = await maintain(cronSecret);
     assert.equal(cron.status, 200);
@@ -211,11 +255,12 @@ try {
     const simultaneousBuyers = await Promise.all([start(input(sku(race)), owner), start(input(sku(race)), other)]);
     assert.deepEqual(simultaneousBuyers.map((result) => result.status).sort(), [200, 409]);
     const raceWinner = simultaneousBuyers.find((result) => result.status === 200);
-    await db.query('UPDATE "Order" SET "paymentExpiresAt" = now() - INTERVAL \'1 minute\' WHERE id = $1', [raceWinner.orderId]);
+    await expireReservation(raceWinner.orderId);
     assert.equal((await maintain(cronSecret)).status, 200);
     assert.equal((await order(raceWinner.orderId)).status, "CANCELLED");
     assert.equal(await stock(race), 1);
     assert.equal((await start(input(sku(race)), owner)).status, 200);
+    assert.deepEqual(fixtureErrors, []);
     console.log("✓ Two simultaneous buyers compete for one unit and expiry releases the hold");
 } catch (error) {
     console.error(serverLog);

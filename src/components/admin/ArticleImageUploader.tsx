@@ -35,7 +35,7 @@ export default function ArticleImageUploader({ defaultValue = "" }: Props) {
             } else {
                 setImageUrl(data.url);
             }
-        } catch (err) {
+        } catch {
             setError("خطا در ارتباط با سرور هنگام آپلود");
         } finally {
             setIsUploading(false);

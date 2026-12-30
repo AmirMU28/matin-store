@@ -1,6 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { catalogPage, catalogPageSize, listingPath, type CatalogQuery } from "@/lib/catalog-pagination";
 import { catalogCard } from "@/lib/catalog-card";
+import { productSearchQuery, searchTerm } from "@/lib/product-search";
 import { pageMetadata } from "@/lib/seo";
 import CatalogPagination from "@/components/storefront/CatalogPagination";
 import { db } from "@/lib/db";
@@ -11,13 +12,31 @@ import ProductCard from "@/components/storefront/ProductCard"; // 🔥 کامپ�
 
 type Props = { searchParams: Promise<CatalogQuery> };
 
-function searchTerm(query: CatalogQuery) {
-    return typeof query.search === "string" ? query.search.trim().slice(0, 100) : "";
+async function loadCatalog(term: string, skip: number) {
+    const where = { isArchived: false };
+    if (term) {
+        const matches = await measureStorefront("catalog.search", () =>
+            db.$queryRaw<{ id: string; total: number }[]>(productSearchQuery(term, catalogPageSize, skip)));
+        if (!matches.length) return { totalCount: 0, products: [] };
+        const cards = await measureStorefront("catalog.cards", () => db.product.findMany({
+            where: { ...where, id: { in: matches.map(row => row.id) } }, select: catalogCard,
+        }));
+        const byId = new Map(cards.map(card => [card.id, card]));
+        return { totalCount: matches[0].total, products: matches.flatMap(row => byId.get(row.id) ?? []) };
+    }
+    const [totalCount, products] = await Promise.all([
+        measureStorefront("catalog.count", () => db.product.count({ where })),
+        measureStorefront("catalog.cards", () => db.product.findMany({
+            where, select: catalogCard, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: catalogPageSize, skip,
+        })),
+    ]);
+    return { totalCount, products };
 }
 
 export async function generateMetadata({ searchParams }: Props) {
     const query = await searchParams;
-    const q = searchTerm(query);
+    const q = searchTerm(query.search);
     const page = catalogPage(query.page);
     return pageMetadata({
         title: q ? `جست‌وجوی «${q}» | متین هوم` : `محصولات کالای خواب${page > 1 ? `، صفحه ${page.toLocaleString("fa-IR")}` : ""} | متین هوم`,
@@ -29,29 +48,13 @@ export async function generateMetadata({ searchParams }: Props) {
 
 export default async function ProductsPage({ searchParams }: Props) {
     const query = await searchParams;
-    const searchQuery = searchTerm(query);
+    const searchQuery = searchTerm(query.search);
     const currentPage = catalogPage(query.page);
     if (query.page !== undefined && (currentPage === 1 || query.page !== String(currentPage))) {
         permanentRedirect(listingPath("/products", currentPage, searchQuery));
     }
 
-    const normalizedQuery = searchQuery.replace(/ي/g, "ی").replace(/ك/g, "ک");
-    const noSpaceQuery = normalizedQuery.replace(/\s+/g, "");
-    const where = {
-        isArchived: false,
-        OR: searchQuery ? [
-            { name: { contains: normalizedQuery, mode: "insensitive" as const } },
-            { name: { contains: noSpaceQuery, mode: "insensitive" as const } },
-            { description: { contains: normalizedQuery, mode: "insensitive" as const } },
-        ] : undefined,
-    };
-    const [totalCount, products] = await Promise.all([
-        measureStorefront("catalog.count", () => db.product.count({ where })),
-        measureStorefront("catalog.cards", () => db.product.findMany({
-            where, select: catalogCard, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            take: catalogPageSize, skip: (currentPage - 1) * catalogPageSize,
-        })),
-    ]);
+    const { totalCount, products } = await loadCatalog(searchQuery, (currentPage - 1) * catalogPageSize);
     const totalPages = Math.ceil(totalCount / catalogPageSize);
     if (currentPage > 1 && currentPage > totalPages) notFound();
 

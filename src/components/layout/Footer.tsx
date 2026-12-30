@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingBag, Phone, MapPin, Share2, Mail } from "lucide-react";
+import { Phone, MapPin } from "lucide-react";
 
 // کامپوننت اختصاصی اینستاگرام بدون نیاز به هیچ CDN خارجی
 export const InstagramIcon = ({ className = "w-5 h-5" }: { className?: string }) => (

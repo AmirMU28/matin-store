@@ -9,7 +9,7 @@ export async function lockVariants(tx: Tx, ids: string[]) {
     `;
 }
 
-// Call only after locking the matching variant rows in the current transaction.
+// Checkout and settlement must lock matching variants first. Storefront reads are advisory.
 export async function reservedQuantities(tx: Tx, ids: string[], now: Date, omitOrder?: string) {
     const holds = await tx.orderItem.groupBy({
         by: ["variantId"],

@@ -113,7 +113,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
             } else {
                 setMessage({ type: "error", text: data.error || "خطایی رخ داد" });
             }
-        } catch (error) {
+        } catch {
             setMessage({ type: "error", text: "خطا در ارتباط با سرور" });
         } finally {
             setIsSubmitting(false);

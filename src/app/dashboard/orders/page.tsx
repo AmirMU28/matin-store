@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import Link from "next/link";
-import { LayoutDashboard, ShoppingBag, MapPin, User, LogOut, Clock, CheckCircle2, Package, XCircle, ArrowLeft, SearchX } from "lucide-react";
+import { ShoppingBag, Clock, CheckCircle2, Package, XCircle, ArrowLeft, SearchX, type LucideIcon } from "lucide-react";
+import { checkoutDeadline } from "@/lib/checkout-order";
 
 export default async function OrdersListPage() {
     // ۱. دریافت اطلاعات کاربر لاگین شده
@@ -11,13 +12,19 @@ export default async function OrdersListPage() {
     if (!session?.user?.id) redirect("/");
 
     // ۲. استخراج تمام سفارش‌های این کاربر از دیتابیس (از جدید به قدیم)
-    const orders = await db.order.findMany({
-        where: { userId: session.user.id },
-        orderBy: { createdAt: "desc" }
+    const dbUser = await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { orders: {
+            orderBy: { createdAt: "desc" },
+            select: { id: true, orderNumber: true, createdAt: true, totalAmount: true, status: true, paymentExpiresAt: true },
+        } },
     });
+    if (!dbUser) redirect("/login");
+    const { orders } = dbUser;
+    const now = new Date();
 
     // استایل وضعیت‌ها دقیقاً مثل صفحه جزئیات
-    const statusConfig: Record<string, { text: string; color: string; bg: string; icon: any }> = {
+    const statusConfig: Record<string, { text: string; color: string; bg: string; icon: LucideIcon }> = {
         PENDING: { text: "در انتظار پرداخت", color: "text-yellow-600", bg: "bg-yellow-500/10", icon: Clock },
         PAID: { text: "پرداخت شده", color: "text-blue-600", bg: "bg-blue-500/10", icon: CheckCircle2 },
         PROCESSING: { text: "در حال آماده‌سازی", color: "text-indigo-600", bg: "bg-indigo-500/10", icon: Package },
@@ -25,23 +32,6 @@ export default async function OrdersListPage() {
         DELIVERED: { text: "تحویل داده شده", color: "text-green-600", bg: "bg-green-500/10", icon: CheckCircle2 },
         CANCELLED: { text: "لغو شده", color: "text-red-500", bg: "bg-red-500/10", icon: XCircle },
     };
-    const dbUser = await db.user.findUnique({
-        where: { id: session.user.id },
-        include: {
-            orders: {
-                orderBy: { createdAt: "desc" },
-
-            },
-            addresses: true, // اضافه کردن آدرس‌ها به کوئری
-        }
-    });
-
-    if (!dbUser) {
-        redirect("/login");
-    }
-
-    const firstLetter = dbUser.name ? dbUser.name.charAt(0) : "ک";
-
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
@@ -69,7 +59,8 @@ export default async function OrdersListPage() {
             ) : (
                 <div className="grid gap-4">
                     {orders.map((order) => {
-                        const currentStatus = statusConfig[order.status] || statusConfig["PENDING"];
+                        const expired = order.status === "PENDING" && checkoutDeadline(order) <= now;
+                        const currentStatus = expired ? statusConfig.CANCELLED : statusConfig[order.status] || statusConfig.PENDING;
                         const StatusIcon = currentStatus.icon;
 
                         return (
@@ -99,7 +90,7 @@ export default async function OrdersListPage() {
 
                                         <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs ${currentStatus.bg} ${currentStatus.color}`}>
                                             <StatusIcon className="w-4 h-4" />
-                                            {currentStatus.text}
+                                            {expired ? "مهلت پرداخت پایان یافته" : currentStatus.text}
                                         </div>
                                     </div>
                                 </div>

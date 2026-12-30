@@ -39,8 +39,8 @@ export default function NewAddressPage() {
 
             router.push("/dashboard/addresses");
             router.refresh();
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "خطا در ثبت آدرس");
         } finally {
             setIsLoading(false);
         }

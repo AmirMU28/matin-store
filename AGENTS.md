@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Matin Store codebase
 
+When resuming the search, variant SEO and checkout work, read the [handoff and open checklist](docs/codebase/HANDOFF.md) first. Verify the branch and working tree before relying on the snapshot.
+
 Start with [Architecture](docs/codebase/ARCHITECTURE.md) for sign-in, checkout, payment and metadata flows. See [Structure](docs/codebase/STRUCTURE.md) for the public route map.
 
 - [Stack and setup](docs/codebase/STACK.md)

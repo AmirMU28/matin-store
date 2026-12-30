@@ -59,8 +59,8 @@ export default function AuthPage() {
             setIsNewUser(data.isNewUser);
             setStep(2);
             setCountdown(120);
-        } catch (err: any) {
-            setError(err.message || "خطایی رخ داد");
+        } catch (err) {
+            setError(err instanceof Error && err.message ? err.message : "خطایی رخ داد");
         } finally {
             setIsLoading(false);
         }

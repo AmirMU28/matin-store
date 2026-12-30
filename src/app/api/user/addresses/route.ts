@@ -29,7 +29,7 @@ export async function POST(req: Request) {
         });
 
         return NextResponse.json({ success: true, address: newAddress });
-    } catch (error) {
+    } catch {
         return NextResponse.json({ error: "خطا در ثبت آدرس" }, { status: 500 });
     }
 }

@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { revalidatePath, updateTag } from "next/cache";
 import { storefrontCategoryTag } from "@/lib/storefront-cache-tags";
-import { Plus, Trash2, Tag, Edit2, Check } from "lucide-react";
+import { Plus, Trash2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getServerSession } from "next-auth";

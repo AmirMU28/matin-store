@@ -3,15 +3,11 @@
 import { useCartStore } from "@/store/useCartStore";
 import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Truck } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export default function CartPage() {
-    const [isMounted, setIsMounted] = useState(false);
+    const isMounted = useHydrated();
     const { items, removeItem, updateQuantity, getTotalPrice, getTotalSavings } = useCartStore();
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
 
     if (!isMounted) {
         return <div className="min-h-screen flex items-center justify-center text-foreground/50 font-bold">در حال بارگذاری سبد خرید...</div>;

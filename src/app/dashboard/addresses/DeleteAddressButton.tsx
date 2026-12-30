@@ -22,7 +22,7 @@ export default function DeleteAddressButton({ addressId }: { addressId: string }
             } else {
                 alert("خطا در حذف آدرس");
             }
-        } catch (error) {
+        } catch {
             alert("ارتباط با سرور قطع شد.");
         } finally {
             setIsDeleting(false);

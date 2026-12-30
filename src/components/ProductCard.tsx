@@ -8,7 +8,9 @@ import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/
 import VariantSelector from "@/components/storefront/VariantSelector";
 import WishlistButton from "@/components/storefront/WishlistButton";
 
-export default function ProductCard({ product }: { product: any }) {
+import type { ProductOptions } from "@/lib/catalog-card";
+
+export default function ProductCard({ product }: { product: ProductOptions }) {
     const mainImage = product.images?.[0]?.url || "/images/matin-logo.png";
     const originalPrice = product.basePrice;
     const discount = product.discountPercent || 0;

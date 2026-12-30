@@ -8,13 +8,8 @@ WORKDIR /app
 # کپی کردن فایل‌های نیازمندی
 COPY package.json package-lock.json ./
 
-# 🔥 جادوی ضد تحریم: تنظیم میرور NPM برای دانلود بدون قطعی
-RUN npm config set registry https://registry.npmmirror.com/
-
-# 🔥 به جای ci از install استفاده می‌کنیم و پکیج‌های جا مانده را به زور نصب می‌کنیم
-RUN npm install 
-#--registry=https://npm.liara.ir
-RUN npm install dotenv prisma
+# Use the tested lockfile, including Prisma CLI and dotenv.
+RUN npm ci --include=dev --no-audit --no-fund
 
 # ==========================================
 # Stage 2: بیلد کردن پروژه (Builder)

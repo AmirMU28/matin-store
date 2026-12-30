@@ -10,6 +10,7 @@
 | `/` | [Home](../../src/app/page.tsx) |
 | `/about` | [About](../../src/app/about/page.tsx) |
 | `/products`, `/products/[slug]` | [Listing/search](../../src/app/products/page.tsx), [details](../../src/app/products/%5Bslug%5D/page.tsx) |
+| `/products/[slug]/v/[variantId]` | [SKU selection, canonical policy, pilot URLs and tests](VARIANTS.md) |
 | `/categories`, `/category/[slug]` | [Listing](../../src/app/categories/page.tsx), [details](../../src/app/category/%5Bslug%5D/page.tsx) |
 | `/articles`, `/articles/[slug]` | [Listing](../../src/app/articles/page.tsx), [details](../../src/app/articles/%5Bslug%5D/page.tsx) |
 | `/explore/[slug]` | [Programmatic landing page](../../src/app/explore/%5Bslug%5D/page.tsx) |

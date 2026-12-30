@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { cartSignature, paidCartKey, useCartStore } from "@/store/useCartStore";
 import type { Address } from "@prisma/client";
 import { Button } from "@/components/ui/button";
@@ -134,7 +135,6 @@ export default function CheckoutForm({ user, addresses }: CheckoutFormProps) {
 
                 <div className="bg-card p-6 md:p-8 rounded-3xl border border-border/50 shadow-sm space-y-6">
                     <h1 className="text-xl font-black text-foreground border-b pb-4">مشخصات ارسال</h1>
-                    {error && <div role="status" className="p-4 rounded-xl text-sm font-bold bg-red-500/10 text-red-600">{error}</div>}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
@@ -184,6 +184,13 @@ export default function CheckoutForm({ user, addresses }: CheckoutFormProps) {
                     <span className="font-bold">مبلغ پرداخت</span>
                     <span className="text-xl font-black text-primary">{totalPrice.toLocaleString("fa-IR")} <span className="text-sm font-normal">تومان</span></span>
                 </div>
+                {error && <div role="alert" className="mb-4 p-4 rounded-xl text-sm leading-7 font-bold bg-red-500/10 text-red-600">
+                    {error}
+                    <div className="flex flex-wrap gap-4 mt-2 text-foreground font-medium underline">
+                        <Link href="/cart" prefetch={false}>ویرایش سبد خرید</Link>
+                        <Link href="/dashboard/orders" prefetch={false}>پیگیری سفارش‌ها</Link>
+                    </div>
+                </div>}
                 <Button onClick={handlePayment} disabled={isLoading} className="w-full h-14 rounded-2xl bg-[#0891B2] hover:bg-[#0891B2]/90 text-white font-bold text-lg">
                     {isLoading ? <><Loader2 className="w-5 h-5 animate-spin" /> در حال آماده‌سازی</>
                         : <><CreditCard className="w-5 h-5 ml-2" />{quoteChanged ? "تأیید مبلغ جدید و پرداخت" : "پرداخت اینترنتی"}</>}
